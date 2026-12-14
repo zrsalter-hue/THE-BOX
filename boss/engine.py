@@ -18,6 +18,7 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import crosswarn as CWN  # strike-cross warning (shared with research/crosswarn/*.py)
 import confirm as CFM  # confirmed-move SHADOW model (shared with research/confirm/backtest.py)
+import demo_kalshi as DK  # Kalshi DEMO exchange mirror (fake money)
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 LOGDIR = os.path.join(BASE, "logs")
@@ -53,6 +54,9 @@ DEFAULT_CFG = {
     "vol_window_s": 60, "vol_halflife_s": 15, "vol_floor_frac": 0.5, "coinbase_ws": True, "lat_red_ms": 1000,
     "veto_debounce_s": 3.0,
     # smart exit + add-on (Dec 14, 2026; backtest in research/multientry). Both switchable; re-entry stays off (one position per window).
+    # Kalshi DEMO mirror (Dec 14, 2026): mirrors paper ENTRY/ADD/PAPER_EXIT as demo IOC orders. Credentials are read at startup
+    # from demo_env_file (key id + PEM path), never stored in BOSS files.
+    **DK.DEFAULTS,
     "smart_exit": False, "smart_ps_below": 35, "smart_cw_level": 2,
     "addon": False, "addon_cap": 3, "addon_gap_s": 60, "addon_ps": 70, "addon_edge_extra": 3.0, "addon_pc_max": 0.30, "addon_min_secs": 60,
     # confirmed-move SHADOW model (Dec 13, 2026). "current" = A-F drive P(YES) exactly as before; the confirmed model is
@@ -1910,6 +1914,7 @@ def paper_entry(now, mk, side, p_side, ask, edge):
     except sqlite3.IntegrityError:
         return
     W["trade"] = open_trade(mk["ticker"])
+    DEMO.on_buy("ENTRY", mk["ticker"], side)
     add_event(now, mk["ticker"], "ENTRY", side, S["brti"], W.get("last_p_yes", 0),
               f"PAPER buy 1 {side} @ {ask * 100:.0f}c (fee {fee * 100:.2f}c), edge {edge:+.1f} pts > required {required_edge(ask, mk.get('yes_bid') if side == 'YES' else mk.get('no_bid')) or 0:.1f}")
     write_trades_csv()
@@ -1926,6 +1931,7 @@ def paper_exit(now, mk, reason):
     x("UPDATE trades SET exit_ts=?,exit_price=?,exit_fee=?,exit_reason=?,pnl=?,closed_ts=?,status='exited' WHERE id=?",
       (now, bid, xf, reason, pnl, now, t["id"]))
     W["trade"] = open_trade(mk["ticker"])
+    DEMO.on_sell(mk["ticker"], t["side"])
     add_event(now, mk["ticker"], "PAPER_EXIT", t["side"], S["brti"], W.get("last_p_yes", 0),
               f"PAPER sell {t['qty']} {t['side']} @ {bid * 100:.0f}c, P&L {pnl:+.2f} USD ({reason})")
     write_trades_csv()
@@ -1980,6 +1986,7 @@ def maybe_add(now, mk, call, M, t, sp):
               f"PAPER add 1 {t['side']} @ {ask * 100:.0f}c (fee {fee * 100:.2f}c) -> {q_ + 1} contracts, avg {new_px * 100:.1f}c; "
               f"P({t['side']}) {ps:.0f}%, edge {edge:+.1f} > required {req:.1f} + {CFG['addon_edge_extra']:g}")
     write_trades_csv()
+    DEMO.on_buy("ADD", mk["ticker"], t["side"])
 
 
 def decide(M, mk, now):
@@ -2363,6 +2370,10 @@ def settle_window(w, result, price, source):
               (result, price, pnl, now, t["id"]))
         else:
             x("UPDATE trades SET result=?, settle_price=? WHERE id=?", (result, price, t["id"]))
+    try:
+        DEMO.on_settle(tk, result)
+    except Exception:
+        pass
     days = {r["d"] for r in q("SELECT DISTINCT substr(time_phx,1,10) d FROM minute_log WHERE ticker=?", (tk,))}
     for d in days:
         write_day_csv(d)
@@ -2743,6 +2754,10 @@ def api_dash():
         mk = dict(S["market"]) if S["market"] else None
     live = st["status"] == "LIVE"
     d = {"server_now": now, "state": st, "market": None, "pnl": pnl_stats(now)}
+    try:
+        d["demo"] = DEMO.state()
+    except Exception:
+        d["demo"] = None
     def _last5():
         wins = q("SELECT ticker,close_ts,result,settle_price,last_call,last_p_yes FROM windows WHERE result IN ('YES','NO') ORDER BY close_ts DESC LIMIT 5")
         for w in wins:
@@ -2902,6 +2917,9 @@ def loop(name, fn, interval, align=False):
     threading.Thread(target=run, name=name, daemon=True).start()
 
 
+DEMO = DK.DemoMirror(CFG, os.path.join(DATADIR, "boss.sqlite"), lambda m: log(m))
+
+
 def main():
     srv = ThreadingHTTPServer((CFG["host"], CFG["port"]), H)  # fails fast if port is taken
     srv.daemon_threads = True
@@ -2909,6 +2927,10 @@ def main():
         f.write(str(os.getpid()))
     log(f"BOSS engine starting (PAPER ONLY) on http://{CFG['host']}:{CFG['port']}/  min_edge={CFG['min_edge_pts']} pts"
         f"  model_version={CFG.get('model_version')} (confirmed-move model {'LIVE' if CFG.get('model_version') == 'confirmed' else 'in SHADOW'})")
+    try:
+        DEMO.start()
+    except Exception as e:
+        log(f"DEMO mirror start error: {e!r}")
     seed_history()
     for fn in (composite_once, markets_once, book_once, price_once):
         try:
