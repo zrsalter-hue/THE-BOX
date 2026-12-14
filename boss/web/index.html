@@ -394,6 +394,14 @@ function drawAddMedallion(x,cx,cy,label,t){const R=10.5,pulse=1+0.05*Math.sin(t/
   glow(x,C.gold,12);x.fillStyle=g;x.beginPath();x.arc(cx,cy,R,0,7);x.fill();noGlow(x);
   x.strokeStyle="#fff1a6";x.lineWidth=1.6;x.beginPath();x.arc(cx,cy,R-1,0,7);x.stroke();
   x.fillStyle="#2b1a00";x.font="900 10.5px Inter,sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(label,cx,cy+0.5);x.restore();}
+function drawFlipMedallion(x,cx,cy,side,t){const R=15.5,pulse=1+0.06*Math.sin(t/350);
+  x.save();x.globalAlpha=0.24*pulse;x.fillStyle=C.gold;glow(x,C.gold,26);x.beginPath();x.arc(cx,cy,R+5,0,7);x.fill();x.restore();
+  x.save();const g=x.createRadialGradient(cx-R*0.35,cy-R*0.4,R*0.1,cx,cy,R);
+  g.addColorStop(0,"#fff7c2");g.addColorStop(0.45,"#ffd23f");g.addColorStop(0.8,"#e3a812");g.addColorStop(1,"#9c6b00");
+  glow(x,C.gold,20);x.fillStyle=g;x.beginPath();x.arc(cx,cy,R,0,7);x.fill();noGlow(x);
+  x.strokeStyle="#ff2bd6";x.lineWidth=2.6;x.beginPath();x.arc(cx,cy,R-1.3,0,7);x.stroke();
+  x.fillStyle="#2b1a00";x.font="900 13px Inter,sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText("F",cx,cy-2.5);
+  x.font="900 7.5px Inter,sans-serif";x.fillText(side==="NO"?"NO":"YES",cx,cy+7);x.restore();}
 function drawHoldMark(x,cx,cy,t){const R=7;
   x.save();glow(x,C.cyan,10);x.fillStyle="rgba(34,230,255,.2)";x.strokeStyle=C.cyan;x.lineWidth=1.6;
   x.beginPath();x.moveTo(cx,cy-R);x.lineTo(cx+R,cy);x.lineTo(cx,cy+R);x.lineTo(cx-R,cy);x.closePath();x.fill();x.stroke();noGlow(x);
@@ -408,7 +416,7 @@ function tradeDemoEvents(evs,m,ser){if(!TD||!m||!ser||!ser.length)return evs;
   const at=ts=>{let b=ser[0];for(const p of ser){if(Math.abs(p[0]-ts)<Math.abs(b[0]-ts))b=p;}return [ts,b[1]];};
   // spread the demo markers over the part of the window drawn so far, in the gaps between real paper trades
   const tEnd=Math.min(m.close,ser[ser.length-1][0]),span=Math.max(60,tEnd-m.open);
-  const DK=["ENTRY","PAPER_EXIT","ADD","HOLD"];
+  const DK=["ENTRY","PAPER_EXIT","ADD","HOLD","FLIP"];
   const real=evs.filter(e=>DK.includes(e.kind)).map(e=>e.ts);
   const fr=[0.07,0.19,0.31,0.43,0.57,0.72,0.88].map(f=>m.open+f*span);
   for(let pass=0;pass<6;pass++)fr.forEach((ts,i)=>{real.concat(fr.filter((_,j)=>j!==i)).forEach(o=>{const d=ts-o;if(Math.abs(d)<span*0.07){fr[i]=Math.min(tEnd-5,Math.max(m.open+8,ts+(d>=0?1:-1)*span*0.04));}});});
@@ -525,6 +533,9 @@ function drawHero(t){
       hits.push({x:ex,y:ey,r:8,txt:tPhxS(e.ts)+" · EXIT call (advisory) "+e.side+" · "+e.reason});}
     else if(e.kind==="VETO"){x.strokeStyle="rgba(170,180,200,.75)";x.lineWidth=1.5;x.beginPath();x.moveTo(ex,y1-10);x.lineTo(ex,y1);x.stroke();
       hits.push({x:ex,y:y1-5,r:7,txt:tPhxS(e.ts)+" · VETO · "+e.reason});}
+    else if(e.kind==="ENTRY"&&/\[FLIP /.test(String(e.reason||""))){const mx=clampM(ex,19),my=clampM(ey,19,h);drawFlipMedallion(x,mx,my,e.side,t);
+      const c=tmCents(e.reason),fd=(String(e.reason||"").match(/\[FLIP ([^\]]+)\]/)||[])[1];
+      hits.push({x:mx,y:my,r:19,txt:tPhxS(e.ts)+" · FLIP "+(fd||"")+" · PAPER BUY "+(e.side||"")+(c!=null?" @ "+c+"¢":"")+(e.demo?" · DEMO":"")+"\n"+(e.reason||"")});}
     else if(e.kind==="ENTRY"){const mx=clampM(ex,19),my=clampM(ey,19,h);drawMedallion(x,mx,my,e.side,t);
       const c=tmCents(e.reason);hits.push({x:mx,y:my,r:19,txt:tPhxS(e.ts)+" · PAPER ENTRY "+(e.side||"")+(c!=null?" @ "+c+"¢":"")+(e.demo?" · DEMO":"")+"\n"+(e.reason||"")});}
     else if(e.kind==="ADD"){const mx=clampM(ex,14),my=clampM(ey,14,h);const n=(String(e.reason||"").match(/->\s*(\d+)\s*contracts/)||[])[1];

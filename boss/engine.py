@@ -53,10 +53,18 @@ DEFAULT_CFG = {
     "kalshi_trades_poll_s": 2.0, "kalshi_live_poll_s": 1.0, "kalshi_markets_poll_s": 5.0,
     "vol_window_s": 60, "vol_halflife_s": 15, "vol_floor_frac": 0.5, "coinbase_ws": True, "lat_red_ms": 1000,
     "veto_debounce_s": 3.0,
-    # smart exit + add-on (Dec 14, 2026; backtest in research/multientry). Both switchable; re-entry stays off (one position per window).
+    # smart exit + add-on (Dec 14, 2026; backtest in research/multientry). Both switchable.
+    # multi-trade (Dec 14, 2026, Zach: "THERE SHOULDNT BE A ONE TRADE PER WINDOW RULE"): after an exit BOSS may enter again in the same
+    # window on either side (reentry), never in the same model tick as the exit and not within reentry_cooldown_s of it. One open side at a time.
     # Kalshi DEMO mirror (Dec 14, 2026): mirrors paper ENTRY/ADD/PAPER_EXIT as demo IOC orders. Credentials are read at startup
     # from demo_env_file (key id + PEM path), never stored in BOSS files.
     **DK.DEFAULTS,
+    "reentry": True, "reentry_cooldown_s": 5,
+    # flip + EV entries (Dec 14, 2026 3:23 PM, Zach). FLIP: holding a side, raw spot already through the strike against it and cross
+    # warning >= flip_cw_level against it -> exit now (overrides SMART HOLD) and buy the other side in the same step if EV > 0.
+    # EV entries: the cross-risk lock / reversal warning block only buys AGAINST the projected settlement side (P(YES) > 50 -> YES).
+    "flip_enabled": True, "flip_max_per_direction": 1, "flip_cw_level": 2, "flip_min_secs": 20,
+    "ev_entry": True,
     "smart_exit": False, "smart_ps_below": 35, "smart_cw_level": 2,
     "addon": False, "addon_cap": 3, "addon_gap_s": 60, "addon_ps": 70, "addon_edge_extra": 3.0, "addon_pc_max": 0.30, "addon_min_secs": 60,
     # confirmed-move SHADOW model (Dec 13, 2026). "current" = A-F drive P(YES) exactly as before; the confirmed model is
@@ -305,7 +313,7 @@ with DBL:
         "CREATE INDEX IF NOT EXISTS ticks_tk ON ticks(ticker);"
         "CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, ts REAL, ticker TEXT, kind TEXT, side TEXT, price REAL, p_yes REAL, reason TEXT);"
         "CREATE INDEX IF NOT EXISTS ev_tk ON events(ticker);"
-        "CREATE TABLE IF NOT EXISTS trades(id INTEGER PRIMARY KEY, ticker TEXT UNIQUE, side TEXT, qty INTEGER, entry_ts REAL, entry_price REAL, entry_fee REAL, p_entry REAL, edge REAL, exit_ts REAL, exit_price REAL, exit_fee REAL, exit_reason TEXT, result TEXT, settle_price REAL, pnl REAL, closed_ts REAL, status TEXT);"
+        "CREATE TABLE IF NOT EXISTS trades(id INTEGER PRIMARY KEY, ticker TEXT, side TEXT, qty INTEGER, entry_ts REAL, entry_price REAL, entry_fee REAL, p_entry REAL, edge REAL, exit_ts REAL, exit_price REAL, exit_fee REAL, exit_reason TEXT, result TEXT, settle_price REAL, pnl REAL, closed_ts REAL, status TEXT);"
         "CREATE TABLE IF NOT EXISTS windows(ticker TEXT PRIMARY KEY, event_ticker TEXT, strike REAL, yes_above INTEGER, open_ts REAL, close_ts REAL, result TEXT, settle_price REAL, settle_source TEXT, settled_ts REAL, last_p_yes REAL, last_call TEXT);"
     )
 
@@ -316,6 +324,18 @@ TICK_EXTRA = ["secs_left", "yes_above", "yes_bid", "yes_ask", "no_bid", "no_ask"
 
 def _migrate():
     with DBL:
+        # multi-trade (Dec 14, 2026): drop UNIQUE(ticker) on trades so one window can hold several paper trades (one row per trade).
+        row = DB.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='trades'").fetchone()
+        if row and "UNIQUE" in (row[0] or "").upper():
+            cols = ", ".join(r[1] for r in DB.execute("PRAGMA table_info(trades)").fetchall())
+            DB.execute("BEGIN")
+            DB.execute("ALTER TABLE trades RENAME TO trades_uniq_old")
+            DB.execute("CREATE TABLE trades(id INTEGER PRIMARY KEY, ticker TEXT, side TEXT, qty INTEGER, entry_ts REAL, entry_price REAL, entry_fee REAL, p_entry REAL, edge REAL, exit_ts REAL, exit_price REAL, exit_fee REAL, exit_reason TEXT, result TEXT, settle_price REAL, pnl REAL, closed_ts REAL, status TEXT)")
+            DB.execute(f"INSERT INTO trades({cols}) SELECT {cols} FROM trades_uniq_old")
+            DB.execute("DROP TABLE trades_uniq_old")
+            DB.execute("COMMIT")
+            print("migrated trades: removed UNIQUE(ticker) for multiple trades per window", flush=True)
+        DB.execute("CREATE INDEX IF NOT EXISTS trades_tk ON trades(ticker)")
         have = {r[1] for r in DB.execute("PRAGMA table_info(minute_log)").fetchall()}
         for c in MIN_COLS:
             if c not in have:
@@ -1902,21 +1922,37 @@ def write_trades_csv():
 
 
 def open_trade(ticker):
-    r = q("SELECT * FROM trades WHERE ticker=?", (ticker,))
+    """The window's current paper trade: the OPEN one if there is one, else the most recent (closed) trade of the window, else None.
+    A window can hold several trades (multi-trade, Dec 14, 2026); only one can be open at a time."""
+    r = q("SELECT * FROM trades WHERE ticker=? AND status='open' ORDER BY id DESC LIMIT 1", (ticker,))
+    if r:
+        return r[0]
+    r = q("SELECT * FROM trades WHERE ticker=? ORDER BY id DESC LIMIT 1", (ticker,))
     return r[0] if r else None
 
 
-def paper_entry(now, mk, side, p_side, ask, edge):
+def window_trades(ticker):
+    return q("SELECT * FROM trades WHERE ticker=? ORDER BY id", (ticker,))
+
+
+def paper_entry(now, mk, side, p_side, ask, edge, flip=None):
     fee = kfee(ask)
-    try:
-        x("INSERT INTO trades(ticker,side,qty,entry_ts,entry_price,entry_fee,p_entry,edge,status) VALUES(?,?,?,?,?,?,?,?,?)",
-          (mk["ticker"], side, CFG["contracts"], now, ask, fee, p_side, edge, "open"))
-    except sqlite3.IntegrityError:
-        return
+    if q("SELECT 1 FROM trades WHERE ticker=? AND status='open'", (mk["ticker"],)):
+        return  # one open side at a time
+    prev = window_trades(mk["ticker"])
+    x("INSERT INTO trades(ticker,side,qty,entry_ts,entry_price,entry_fee,p_entry,edge,status) VALUES(?,?,?,?,?,?,?,?,?)",
+      (mk["ticker"], side, CFG["contracts"], now, ask, fee, p_side, edge, "open"))
+    W.pop("last_add_ts", None)  # add-on gap counts from this trade's own entry
     W["trade"] = open_trade(mk["ticker"])
     DEMO.on_buy("ENTRY", mk["ticker"], side)
+    re_ = ""
+    if flip:
+        re_ = f" [FLIP {flip}]"
+    elif prev:
+        p_ = prev[-1]
+        re_ = f" [re-entry #{len(prev) + 1} this window: {'flip from' if p_['side'] != side else 'same side as'} {p_['side']}]"
     add_event(now, mk["ticker"], "ENTRY", side, S["brti"], W.get("last_p_yes", 0),
-              f"PAPER buy 1 {side} @ {ask * 100:.0f}c (fee {fee * 100:.2f}c), edge {edge:+.1f} pts > required {required_edge(ask, mk.get('yes_bid') if side == 'YES' else mk.get('no_bid')) or 0:.1f}")
+              f"PAPER buy 1 {side} @ {ask * 100:.0f}c (fee {fee * 100:.2f}c), edge {edge:+.1f} pts > required {required_edge(ask, mk.get('yes_bid') if side == 'YES' else mk.get('no_bid')) or 0:.1f}" + re_)
     write_trades_csv()
 
 
@@ -1932,6 +1968,7 @@ def paper_exit(now, mk, reason):
       (now, bid, xf, reason, pnl, now, t["id"]))
     W["trade"] = open_trade(mk["ticker"])
     DEMO.on_sell(mk["ticker"], t["side"])
+    W["last_exit_ts"] = now
     add_event(now, mk["ticker"], "PAPER_EXIT", t["side"], S["brti"], W.get("last_p_yes", 0),
               f"PAPER sell {t['qty']} {t['side']} @ {bid * 100:.0f}c, P&L {pnl:+.2f} USD ({reason})")
     write_trades_csv()
@@ -1950,10 +1987,22 @@ def start_window(mk):
     lm = q("SELECT MAX(ts) m FROM minute_log WHERE ticker=?", (tk,))
     rib = [[r["ts"], r["p_yes"]] for r in q("SELECT ts,p_yes FROM ticks WHERE ticker=? ORDER BY ts", (tk,))]
     adds = q("SELECT MAX(ts) m FROM events WHERE ticker=? AND kind='ADD'", (tk,))
+    lx = q("SELECT MAX(exit_ts) m FROM trades WHERE ticker=? AND exit_ts IS NOT NULL", (tk,))
+    la = q("SELECT MAX(entry_ts) m FROM trades WHERE ticker=?", (tk,))
     W.update({"ticker": tk, "call": call, "last_veto_key": None, "last_add_ts": adds[0]["m"] if adds and adds[0]["m"] else None, "bucket": int(lm[0]["m"] // CFG["log_every_s"]) if lm and lm[0]["m"] else None,
               "trade": open_trade(tk), "last_p_yes": 50, "ribbon": rib})
     if W.get("last_add_ts") is None:
         W.pop("last_add_ts", None)
+    if la and la[0]["m"] and adds and adds[0]["m"] and adds[0]["m"] < la[0]["m"]:
+        W.pop("last_add_ts", None)  # the latest ADD belongs to an earlier trade of this window
+    W["last_exit_ts"] = lx[0]["m"] if lx and lx[0]["m"] else None
+    W["flips"] = {}
+    for e_ in q("SELECT side, reason FROM events WHERE ticker=? AND kind='FLIP' ORDER BY ts", (tk,)):
+        d_ = (e_["reason"] or "").split(" ")[1].rstrip(":") if e_["reason"] else ""
+        if ">" in d_ and "bought" in (e_["reason"] or ""):
+            W["flips"][d_] = W["flips"].get(d_, 0) + 1
+    if W["last_exit_ts"] is None:
+        W.pop("last_exit_ts", None)
     log(f"WINDOW {tk} strike {mk['strike']} ({mk['strike_src']}) closes {phx_str(mk['close'])} MST; restored call={call}")
 
 
@@ -1989,21 +2038,46 @@ def maybe_add(now, mk, call, M, t, sp):
     DEMO.on_buy("ADD", mk["ticker"], t["side"])
 
 
+def projected_side(M):
+    """Projected settlement side of the window = the side the model gives more than 50%."""
+    return "YES" if M["p_yes"] > 50 else ("NO" if M["p_yes"] < 50 else None)
+
+
+def flip_signal(M, mk, side):
+    """FLIP trigger for a held 'side': raw spot already through the strike AGAINST it AND cross warning >= flip_cw_level against it."""
+    CX = M.get("cross") or {}
+    sk = CX.get("spot_k")
+    if sk is None or CX.get("stale"):
+        return None
+    wa = (side == "YES") == bool(mk["yes_above"])          # this side wins if the average finishes ABOVE the strike
+    spot_against = (sk < 0) if wa else (sk > 0)
+    lvl = CX.get("level", 0) or 0
+    cw_against = lvl >= CFG.get("flip_cw_level", 2) and CX.get("dir", 0) == (-1 if wa else 1)
+    if spot_against and cw_against:
+        return {"spot_k": sk, "level": lvl}
+    return None
+
+
 def decide(M, mk, now):
     p_yes, pc, rev = M["p_yes"], M["p_cross"], M["reversal"]
     cmin = CFG["call_min_prob"]
     cand = "YES" if p_yes >= cmin else ("NO" if p_yes <= 100 - cmin else None)
     sp = lambda s: p_yes if s == "YES" else 100 - p_yes
     prev_side = (W.get("call") or {}).get("side")
+    exited_this_tick = False
     prev_vkey = W.get("last_veto_key")
     exited = False
 
-    def blocker(s):
+    proj = projected_side(M)
+
+    def blocker(s, entry=False):
         if not M["fresh"]:
             return "stale data"
-        if pc > CFG["cross_lock"]:
+        # EV entries: the cross-risk lock and the reversal warning only block buys AGAINST the projected settlement side
+        relaxed = entry and CFG.get("ev_entry", True) and proj == s
+        if pc > CFG["cross_lock"] and not relaxed:
             return f"cross risk {pc * 100:.0f}% > {CFG['cross_lock'] * 100:.0f}% - calls locked"
-        if rev:
+        if rev and not relaxed:
             return "reversal warning (" + M["rev_detail"] + ")"
         if M.get("model_version") == "confirmed":
             for w_ in M.get("warnings") or []:
@@ -2011,7 +2085,45 @@ def decide(M, mk, now):
                     return f"early warning {w_['key']} ({w_['text']})"
         return None
     call = W.get("call")
-    if call:
+    flip_done = False
+    t_open = W.get("trade")
+    if CFG.get("flip_enabled", True) and t_open and t_open["status"] == "open":
+        held = t_open["side"]
+        opp = "NO" if held == "YES" else "YES"
+        key_d = held + ">" + opp
+        fs = flip_signal(M, mk, held)
+        if fs and W.setdefault("flips", {}).get(key_d, 0) < CFG.get("flip_max_per_direction", 1) and M["fresh"]:
+            why = (f"FLIP {key_d}: spot {fs['spot_k']:+.1f} USD through the strike against {held}, cross warning L{fs['level']} against it")
+            add_event(now, mk["ticker"], "EXIT", held, M["brti"], p_yes, why)
+            exited = True
+            exited_this_tick = True
+            paper_exit(now, mk, why)
+            W["call"] = call = None
+            bought = False
+            note = ""
+            ask = mk.get("yes_ask") if opp == "YES" else mk.get("no_ask")
+            bid = mk.get("yes_bid") if opp == "YES" else mk.get("no_bid")
+            req = required_edge(ask, bid)
+            if M["secs_left"] < CFG.get("flip_min_secs", 20):
+                note = f"not bought: {M['secs_left']}s left < {CFG.get('flip_min_secs', 20)}s"
+            elif not ask or ask <= 0 or ask >= 1 or req is None:
+                note = "not bought: bad contract pricing"
+            else:
+                edge = sp(opp) - ask * 100
+                if edge <= req:
+                    note = f"not bought: EV not positive (edge {edge:+.1f} <= required {req:.1f} at {opp} ask {ask * 100:.0f}c)"
+                else:
+                    paper_entry(now, mk, opp, sp(opp), ask, edge, flip=key_d)
+                    bought = (W.get("trade") or {}).get("status") == "open" and (W.get("trade") or {}).get("side") == opp
+                    if bought:
+                        W["flips"][key_d] = W["flips"].get(key_d, 0) + 1
+                        W["call"] = call = {"side": opp, "p_entry": sp(opp), "t": now}
+                        add_event(now, mk["ticker"], "CALL", opp, M["brti"], p_yes,
+                                  f"LEAN {opp} (flip): P({opp}) {sp(opp):.0f}%, cross {pc * 100:.0f}%, conf {M['confidence']}")
+            add_event(now, mk["ticker"], "FLIP", opp, M["brti"], p_yes,
+                      f"FLIP {key_d}: sold {held}; " + (f"bought {opp}" if bought else note))
+            flip_done = True
+    if call and not flip_done:
         ps, why = sp(call["side"]), None
         if rev:
             why = "reversal warning: " + M["rev_detail"]
@@ -2043,27 +2155,43 @@ def decide(M, mk, now):
         if why:
             add_event(now, mk["ticker"], "EXIT", call["side"], M["brti"], p_yes, why)
             exited = True
+            exited_this_tick = True
             paper_exit(now, mk, why)
             W["call"] = call = None
     veto = None
     if not call:
         if cand:
-            b = blocker(cand)
+            b = blocker(cand, entry=True)
             if b:
                 veto = b
             else:
                 W["call"] = call = {"side": cand, "p_entry": sp(cand), "t": now}
                 add_event(now, mk["ticker"], "CALL", cand, M["brti"], p_yes,
                           f"LEAN {cand}: P({cand}) {sp(cand):.0f}%, cross {pc * 100:.0f}%, conf {M['confidence']}")
+        elif CFG.get("ev_entry", True) and proj and M["fresh"] and not (W.get("trade") and W["trade"]["status"] == "open"):
+            # EV entry: P is between the LEAN thresholds, but the projected settlement side is priced with positive EV after the
+            # normal edge buffer -> take that side (cross-risk lock / reversal warning do not block a buy that agrees with the projection).
+            ask_ = mk.get("yes_ask") if proj == "YES" else mk.get("no_ask")
+            bid_ = mk.get("yes_bid") if proj == "YES" else mk.get("no_bid")
+            req_ = required_edge(ask_, bid_)
+            if ask_ and 0 < ask_ < 1 and req_ is not None and sp(proj) - ask_ * 100 > req_:
+                W["call"] = call = {"side": proj, "p_entry": sp(proj), "t": now, "ev": True}
+                add_event(now, mk["ticker"], "CALL", proj, M["brti"], p_yes,
+                          f"EV {proj}: projected settlement {proj}, P({proj}) {sp(proj):.0f}%, edge {sp(proj) - ask_ * 100:+.1f} > required {req_:.1f} at ask {ask_ * 100:.0f}c")
+            else:
+                veto = f"insufficient evidence (P(YES) {p_yes:.0f}%, need >= {cmin} or <= {100 - cmin})"
         else:
             veto = f"insufficient evidence (P(YES) {p_yes:.0f}%, need >= {cmin} or <= {100 - cmin})"
-    if call:
+    if call and not flip_done:
         t = W.get("trade")
-        if t:
-            if t["status"] != "open":
-                veto = "one position per market (already traded this window)"
-            else:
-                maybe_add(now, mk, call, M, t, sp)
+        if t and t["status"] == "open":
+            maybe_add(now, mk, call, M, t, sp)
+        elif t and not CFG.get("reentry", True):
+            veto = "one position per market (already traded this window)"
+        elif exited_this_tick:
+            veto = "re-entry waits: exit happened on this update (no entry in the same tick as an exit)"
+        elif W.get("last_exit_ts") and now - W["last_exit_ts"] < CFG.get("reentry_cooldown_s", 5):
+            veto = (f"re-entry cooldown ({now - W['last_exit_ts']:.1f}s of {CFG.get('reentry_cooldown_s', 5):g}s after the last exit)")
         else:
             ask = mk.get("yes_ask") if call["side"] == "YES" else mk.get("no_ask")
             bid = mk.get("yes_bid") if call["side"] == "YES" else mk.get("no_bid")
@@ -2761,9 +2889,11 @@ def api_dash():
     def _last5():
         wins = q("SELECT ticker,close_ts,result,settle_price,last_call,last_p_yes FROM windows WHERE result IN ('YES','NO') ORDER BY close_ts DESC LIMIT 5")
         for w in wins:
-            t = open_trade(w["ticker"])
-            w["trade_pnl"] = r2(t["pnl"]) if t else None
-            w["trade_side"] = t["side"] if t else None
+            ts_ = window_trades(w["ticker"])
+            pn = [t["pnl"] for t in ts_ if t["pnl"] is not None]
+            w["trade_pnl"] = r2(sum(pn)) if pn else None
+            w["trade_side"] = "/".join(t["side"] for t in ts_) if ts_ else None
+            w["n_trades"] = len(ts_)
             w["close_phx"] = phx(w["close_ts"]).strftime("%I:%M %p")
         return wins
     d["last5"] = cached("last5", 15, _last5)

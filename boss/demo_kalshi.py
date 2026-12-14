@@ -218,6 +218,10 @@ class DemoMirror:
         for r in rs:
             f = _f(r["filled"])
             if r["action"] == "buy":
+                if held <= 1e-9:
+                    # multi-trade (Dec 14, 2026): a new position after BOSS went flat starts fresh, so the buy-fee allocation of a later
+                    # sell / settlement only counts the buys of the CURRENT position (several entries/exits per window are possible).
+                    held = 0.0; cost = 0.0; buyfee = 0.0; bought = 0.0
                 side = r["side"]; cost += f * _f(r["avg_price"]); held += f
                 buyfee += _f(r["fee"]); bought += f
             else:
