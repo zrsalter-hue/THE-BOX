@@ -35,5 +35,15 @@
   "screener_max_age_s": 2,
   "log_every_s": 15,
   "model_version": "current",
-  "cw_exit_shadow": false
+  "cw_exit_shadow": false,
+  "smart_exit": true,
+  "smart_ps_below": 35,
+  "smart_cw_level": 2,
+  "addon": true,
+  "addon_cap": 3,
+  "addon_gap_s": 60,
+  "addon_ps": 70,
+  "addon_edge_extra": 3.0,
+  "addon_pc_max": 0.3,
+  "addon_min_secs": 60
 }
