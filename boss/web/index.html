@@ -362,6 +362,37 @@ function fibSets(){
   return out;
 }
 
+// trade markers: big gold medallion on every paper entry, giant red X on every actual paper exit (settlement is not an exit)
+const TD=new URLSearchParams(location.search).get("tradedemo");
+function tmCents(r){const k=String(r||"").match(/@\s*(\d+(?:\.\d+)?)c/);return k?k[1]:null;}
+function drawMedallion(x,cx,cy,side,t){const R=15.5,pulse=1+0.06*Math.sin(t/350);
+  x.save();x.globalAlpha=0.22*pulse;x.fillStyle=C.gold;glow(x,C.gold,26);x.beginPath();x.arc(cx,cy,R+5,0,7);x.fill();x.restore();
+  x.save();const g=x.createRadialGradient(cx-R*0.35,cy-R*0.4,R*0.1,cx,cy,R);
+  g.addColorStop(0,"#fff7c2");g.addColorStop(0.45,"#ffd23f");g.addColorStop(0.8,"#e3a812");g.addColorStop(1,"#9c6b00");
+  glow(x,C.gold,20);x.fillStyle=g;x.beginPath();x.arc(cx,cy,R,0,7);x.fill();noGlow(x);
+  x.strokeStyle="#fff1a6";x.lineWidth=2.2;x.beginPath();x.arc(cx,cy,R-1.2,0,7);x.stroke();
+  x.strokeStyle="rgba(110,70,0,.85)";x.lineWidth=1.2;x.setLineDash([2.2,2.2]);x.beginPath();x.arc(cx,cy,R-4.2,0,7);x.stroke();x.setLineDash([]);
+  x.fillStyle="#2b1a00";x.font="900 11px Inter,sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(side==="NO"?"NO":"YES",cx,cy+0.5);x.restore();}
+function drawGiantX(x,cx,cy,t){const S=15;
+  const X_=()=>{x.beginPath();x.moveTo(cx-S,cy-S);x.lineTo(cx+S,cy+S);x.moveTo(cx+S,cy-S);x.lineTo(cx-S,cy+S);x.stroke();};
+  x.save();x.lineCap="round";x.lineJoin="round";
+  x.strokeStyle="rgba(3,5,13,.75)";x.lineWidth=11;glow(x,"#ff1e3c",10);X_();
+  glow(x,"#ff1e3c",24+6*(0.5+0.5*Math.sin(t/300)));x.strokeStyle="#ff1e3c";x.lineWidth=7;X_();
+  noGlow(x);x.strokeStyle="rgba(255,214,220,.9)";x.lineWidth=1.6;X_();x.restore();}
+function tradeDemoEvents(evs,m,ser){if(!TD||!m||!ser||!ser.length)return evs;
+  const at=ts=>{let b=ser[0];for(const p of ser){if(Math.abs(p[0]-ts)<Math.abs(b[0]-ts))b=p;}return [ts,b[1]];};
+  // spread the 4 demo markers over the part of the window drawn so far, in the gaps between real paper trades
+  const tEnd=Math.min(m.close,ser[ser.length-1][0]),span=Math.max(60,tEnd-m.open);
+  const real=evs.filter(e=>e.kind==="ENTRY"||e.kind==="PAPER_EXIT").map(e=>e.ts);
+  const fr=[0.12,0.37,0.62,0.87].map(f=>m.open+f*span);
+  for(let pass=0;pass<6;pass++)fr.forEach((ts,i)=>{real.concat(fr.filter((_,j)=>j!==i)).forEach(o=>{const d=ts-o;if(Math.abs(d)<span*0.11)fr[i]=Math.min(tEnd-5,Math.max(m.open+8,ts+(d>=0?1:-1)*span*0.06));});});
+  const [t1,p1]=at(fr[0]),[t2,p2]=at(fr[1]),[t3,p3]=at(fr[2]),[t4,p4]=at(fr[3]);
+  // demo replaces the real paper-trade markers so the preview stays readable even early in a window
+  return evs.filter(e=>e.kind!=="ENTRY"&&e.kind!=="PAPER_EXIT").concat([
+    {ts:t1,kind:"ENTRY",side:"YES",price:p1,reason:"PAPER buy 1 YES @ 64c (fee 1.62c), edge +6.2 pts > required 3.0",demo:1},
+    {ts:t2,kind:"PAPER_EXIT",side:"YES",price:p2,reason:"PAPER sell 1 YES @ 78c, P&L +0.11 USD (P(cross) 64% >= 60% and P(YES) faded 12 pts from entry)",demo:1},
+    {ts:t3,kind:"ENTRY",side:"NO",price:p3,reason:"PAPER buy 1 NO @ 71c (fee 1.45c), edge +12.0 pts > required 3.0",demo:1},
+    {ts:t4,kind:"PAPER_EXIT",side:"NO",price:p4,reason:"PAPER sell 1 NO @ 58c, P&L -0.16 USD (reversal warning: 60s-avg snapped back toward strike)",demo:1}]);}
 function drawHero(t){
   const [x,w,h]=ctxOf("hero");x.clearRect(0,0,w,h);hits=[];
   if(!D||!D.market||!D.series||!D.series.length)return;
@@ -437,16 +468,22 @@ function drawHero(t){
   const hp=pts[pts.length-1];x.save();x.strokeStyle="rgba(255,255,255,.18)";x.setLineDash([2,4]);x.beginPath();x.moveTo(hp[0],y0);x.lineTo(hp[0],y1);x.stroke();x.restore();
   const pr=6+3*(0.5+0.5*Math.sin(t/260));x.save();glow(x,C.cyan,24);x.fillStyle="rgba(34,230,255,.25)";x.beginPath();x.arc(hp[0],hp[1],pr+5,0,7);x.fill();x.fillStyle="#fff";x.beginPath();x.arc(hp[0],hp[1],3.6,0,7);x.fill();x.restore();
   // markers
-  (D.events||[]).forEach(e=>{const ex=X(e.ts);const ey=e.price?Y(e.price):y1-8;
+  const TMEV=tradeDemoEvents(D.events||[],m,ser);
+  const TMX=TMEV.filter(e=>e.kind==="PAPER_EXIT");
+  const clampM=(v,r,H)=>Math.min(Math.max(v,r+2),(H==null?w:H)-r-2);
+  TMEV.forEach(e=>{const ex=X(e.ts);const ey=e.price?Y(e.price):y1-8;
     if(e.kind==="CALL"){const up=e.side==="YES",yy=ey+(up?14:-14);x.save();glow(x,C.gold,14);x.fillStyle=C.gold;x.beginPath();
       if(up){x.moveTo(ex,yy-8);x.lineTo(ex-7,yy+5);x.lineTo(ex+7,yy+5);}else{x.moveTo(ex,yy+8);x.lineTo(ex-7,yy-5);x.lineTo(ex+7,yy-5);}x.closePath();x.fill();x.restore();
       hits.push({x:ex,y:yy,r:10,txt:tPhxS(e.ts)+" · LEAN "+e.side+" · "+e.reason});}
-    else if(e.kind==="EXIT"){x.save();glow(x,C.amber,14);x.strokeStyle=C.amber;x.lineWidth=2.6;x.beginPath();x.moveTo(ex-6,ey-6);x.lineTo(ex+6,ey+6);x.moveTo(ex+6,ey-6);x.lineTo(ex-6,ey+6);x.stroke();x.restore();
-      hits.push({x:ex,y:ey,r:10,txt:tPhxS(e.ts)+" · EXIT "+e.side+" · "+e.reason});}
+    else if(e.kind==="EXIT"){if(TMX.some(p=>p.side===e.side&&Math.abs(p.ts-e.ts)<2))return;x.save();glow(x,C.amber,10);x.strokeStyle=C.amber;x.lineWidth=2;x.beginPath();x.moveTo(ex-4.5,ey-4.5);x.lineTo(ex+4.5,ey+4.5);x.moveTo(ex+4.5,ey-4.5);x.lineTo(ex-4.5,ey+4.5);x.stroke();x.restore();
+      hits.push({x:ex,y:ey,r:8,txt:tPhxS(e.ts)+" · EXIT call (advisory) "+e.side+" · "+e.reason});}
     else if(e.kind==="VETO"){x.strokeStyle="rgba(170,180,200,.75)";x.lineWidth=1.5;x.beginPath();x.moveTo(ex,y1-10);x.lineTo(ex,y1);x.stroke();
       hits.push({x:ex,y:y1-5,r:7,txt:tPhxS(e.ts)+" · VETO · "+e.reason});}
-    else if(e.kind==="ENTRY"||e.kind==="PAPER_EXIT"){x.save();glow(x,C.gold,10);x.strokeStyle=C.gold;x.lineWidth=1.5;x.beginPath();x.arc(ex,ey,5,0,7);x.stroke();x.restore();
-      hits.push({x:ex,y:ey,r:9,txt:tPhxS(e.ts)+" · "+e.reason});}});
+    else if(e.kind==="ENTRY"){const mx=clampM(ex,19),my=clampM(ey,19,h);drawMedallion(x,mx,my,e.side,t);
+      const c=tmCents(e.reason);hits.push({x:mx,y:my,r:19,txt:tPhxS(e.ts)+" · PAPER ENTRY "+(e.side||"")+(c!=null?" @ "+c+"¢":"")+(e.demo?" · DEMO":"")+"\n"+(e.reason||"")});}
+    else if(e.kind==="PAPER_EXIT"){const mx=clampM(ex,22),my=clampM(ey,22,h);drawGiantX(x,mx,my,t);
+      const c=tmCents(e.reason),pl=(String(e.reason||"").match(/P&L\s*([+\-−]?[\d.]+)\s*USD/)||[])[1];
+      hits.push({x:mx,y:my,r:22,txt:tPhxS(e.ts)+" · PAPER EXIT "+(e.side||"")+(c!=null?" @ "+c+"¢":"")+(pl!=null?" · P&L "+pl+" USD":"")+(e.demo?" · DEMO":"")+"\n"+(e.reason||"")});}});
   // reversal banner
   if(M.reversal){x.save();x.globalAlpha=0.6+0.4*Math.sin(t/180);x.fillStyle=C.amber;x.font="bold 13px Inter";x.textAlign="left";x.textBaseline="top";x.fillText("⚠ REVERSAL WARNING — "+(M.rev_detail||""),x0+8,y0+4);x.restore();}
   if(M.confirm){const cf=M.confirm,cst=M.cone_strength??0,lab=cf.label==="CONFIRMED STRONG"?"STRONG":cf.label==="CONFIRMED LIGHT"?"LIGHT":"UNCONFIRMED";
