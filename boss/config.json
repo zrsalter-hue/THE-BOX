@@ -52,5 +52,12 @@
   "demo_min_order_usd": 10.0,
   "demo_max_usd_per_window": 40.0,
   "demo_max_daily_loss_usd": 150.0,
-  "demo_max_orders_per_window": 8
+  "demo_max_orders_per_window": 8,
+  "reentry": true,
+  "reentry_cooldown_s": 5,
+  "flip_enabled": true,
+  "flip_max_per_direction": 1,
+  "flip_cw_level": 2,
+  "flip_min_secs": 20,
+  "ev_entry": true
 }
