@@ -1,0 +1,4 @@
+# BOSS runtime: everything else is Python standard library (3.10+; developed on 3.13).
+websockets>=12
+# Research backtests (research/crosswarn) additionally use:
+numpy>=1.24

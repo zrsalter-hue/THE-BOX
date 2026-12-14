@@ -1,0 +1,22 @@
+# BOSS runtime data, logs and scratch (never commit)
+data/
+logs/
+debug/
+__pycache__/
+*.pyc
+*.sqlite
+*.sqlite-*
+*.db
+*.csv
+*.pkl
+*.pid
+*.lock
+# backups
+*before_*
+# large downloaded history / data dumps
+research/confirm/hist/
+research/crosswarn/ld.json
+research/*.pdf
+*.png
+*.STOP
+*.DISABLE
