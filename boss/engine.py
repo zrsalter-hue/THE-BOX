@@ -7,6 +7,7 @@ creates/touches any .STOP or .DISABLE file. It only READS other bots' data
 (/workspace/btc15-screener-data/*.json files, watched with inotify; no HTTP to the screener).
 Dashboard + JSON API: http://127.0.0.1:8770/
 """
+import email.utils
 import concurrent.futures as cf
 import csv, json, math, os, re, sqlite3, sys, threading, time, traceback, urllib.request, urllib.error
 import asyncio, ctypes, gzip, http.client, select, struct
@@ -2735,7 +2736,16 @@ class H(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(b)))
-        self.send_header("Cache-Control", "no-store")
+        if ctype.startswith("text/html"):
+            self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+            self.send_header("Pragma", "no-cache")
+            self.send_header("Expires", "0")
+            try:
+                self.send_header("Last-Modified", email.utils.formatdate(os.path.getmtime(os.path.join(WEBDIR, "index.html")), usegmt=True))
+            except OSError:
+                pass
+        else:
+            self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(b)
 

@@ -580,5 +580,15 @@ const tip=$("tip");
 $("hero").addEventListener("mousemove",ev=>{const r=ev.target.getBoundingClientRect(),mx=ev.clientX-r.left,my=ev.clientY-r.top;
   const h=hits.find(k=>Math.hypot(k.x-mx,k.y-my)<=k.r);if(h){tip.style.display="block";tip.textContent=h.txt;tip.style.left=Math.min(ev.clientX+14,innerWidth-350)+"px";tip.style.top=(ev.clientY+14)+"px";}else tip.style.display="none";});
 $("hero").addEventListener("mouseleave",()=>tip.style.display="none");
+// auto-reload: every 10s re-fetch index.html (no-store) and reload if its content or Last-Modified changed,
+// so an open dashboard tab always picks up a new dashboard version without a manual refresh.
+(function(){let base=null,busy=false;
+  async function sig(){const r=await fetch("/index.html?_v="+Date.now(),{cache:"no-store"});if(!r.ok)return null;
+    const t=await r.text();let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619);}
+    return (r.headers.get("Last-Modified")||"")+"|"+t.length+"|"+(h>>>0);}
+  async function chk(){if(busy)return;busy=true;
+    try{const s=await sig();if(s){if(base===null)base=s;else if(s!==base){location.reload();return;}}}catch(e){}
+    busy=false;}
+  setInterval(chk,10000);chk();})();
 connect();pollOnce();requestAnimationFrame(frame);
 </script></body></html>
