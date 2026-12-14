@@ -27,3 +27,10 @@ and a laptop each keep their own ledger, and trading happens only while the page
 - `index.html`: the built page. A copy is published at `gh-pages:/boss/index.html`.
 
 Rebuild: `python3 build.py index.html`, then copy the result to `boss/index.html` on `gh-pages` (branch, PR, merge).
+
+## Smart exit + add-on (Dec 14, 2026)
+Ported from the local engine (PR #11), with the same settings: smart_exit on, sell only if P(side) < 35 or the strike-cross
+warning is WARNING/CROSSING against the position, otherwise a HOLD event (at most once per 30 s per trigger type); add-on on,
+up to 3 contracts, at least 60 s apart, when bid >= average entry, P(side) >= 70, edge >= required + 3, p-cross <= 0.30, no
+reversal and at least 60 s left. The page shows the small gold "+1" add medallion, the cyan "H" hold diamond, and
+"N× SIDE avg X¢ · mark $" in the open-position box, using the local dashboard's own index.html via build.py.
