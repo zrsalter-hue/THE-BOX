@@ -16,6 +16,7 @@ const CFG={call_min_prob:60,cross_lock:0.45,exit_side_below:52,exit_cross:0.6,ex
   rev_min_usd:8,stale_after_s:15,late_window_s:180,late_residual_frac:0.25,late_residual_max_pts:3,raw_est_err_usd:1.0,
   vol_window_s:60,vol_halflife_s:15,vol_floor_frac:0.5,edge_buffer_cents:1.0,veto_debounce_s:3,contracts:1,
   smart_exit:true,smart_ps_below:35,smart_cw_level:2,addon:true,addon_cap:3,addon_gap_s:60,addon_ps:70,addon_edge_extra:3.0,addon_pc_max:0.30,addon_min_secs:60,
+  reentry:true,reentry_cooldown_s:5,flip_enabled:true,flip_max_per_direction:1,flip_cw_level:2,flip_min_secs:20,ev_entry:true,
   cf_horizon_s:90,cf_thr_min_usd:5,cf_thr_k:0.5,cf_min_venues:2,cf_px_stale_s:30,cf_vol_norm_s:900,cf_vol_lo:0.75,cf_vol_hi:2.0,
   cf_vol_floor:0.25,cf_flow_s:30,cf_burst_btc:20,cf_burst_s:10,
   cw_db_usd:5,cw_lag_s:2,cw_vel_s:15,cw_lam:0,cw_ka:0,cw_kc:0,cw_drift_cap_s:30,cw_vcap:0.6,cw_sig_k:0.7,cw_e0:2.0,cw_b_warn:0,cw_b_conf:0,
@@ -67,7 +68,7 @@ async function liveDataOnce(){const m=S.market;if(!m)return;try{const j=await kg
     if(S.hist.length){S.bt=S.hist[S.hist.length-1][0];}S.ldT=now();S.ldErr=null;}catch(e){S.ldErr=String(e.message||e);}}
 async function last5Once(){try{const j=await kget("/markets?series_ticker="+SERIES+"&status=settled&limit=8");
     const ms=(j.markets||[]).map(parseMk).filter(m=>m.ticker.startsWith(SERIES+"-")&&m.result).sort((a,b)=>b.close-a.close).slice(0,5);
-    S.last5=ms.map(m=>{const tr=TR.find(t=>t.ticker===m.ticker);const ev=(EVS[m.ticker]||[]).filter(e=>e.kind==="CALL"||e.kind==="EXIT");const lc=ev.length?ev[ev.length-1]:null;
+    S.last5=ms.map(m=>{const trs=winTrades(m.ticker).filter(t=>t.pnl!=null);const tr=trs.length?{pnl:trs.reduce((a,t)=>a+t.pnl,0)}:null;const ev=(EVS[m.ticker]||[]).filter(e=>e.kind==="CALL"||e.kind==="EXIT");const lc=ev.length?ev[ev.length-1]:null;
       return {ticker:m.ticker,close_ts:m.close,result:m.result.toUpperCase(),settle_price:m.expiration_value,last_call:lc?(lc.kind==="CALL"?"LEAN "+lc.side:"EXIT"):null,
         trade_pnl:tr&&tr.pnl!=null?Math.round(tr.pnl*100)/100:null,close_phx:new Date(m.close*1000).toLocaleTimeString("en-US",{timeZone:"America/Phoenix",hour:"numeric",minute:"2-digit"})};});
     ms.forEach(m=>{S.settled[m.ticker]=m;});settleTrades();}catch(e){}}
@@ -284,17 +285,24 @@ function compute(t,mk){const P=S.hist.length?S.hist[S.hist.length-1][1]:null,bt=
 // ---------- events, paper trades, calls (engine.py decide()) ----------
 function addEvent(t,tk,kind,side,price,p,reason){const a=EVS[tk]||(EVS[tk]=[]);a.push({ts:t,kind,side,price,p_yes:p,reason});
   const ks=Object.keys(EVS).sort();if(ks.length>8)ks.slice(0,ks.length-8).forEach(k=>delete EVS[k]);save(LSK.ev,EVS);}
-const openTrade=tk=>TR.find(x=>x.ticker===tk)||null;
-function paperEntry(t,mk,side,pSide,ask,edge,M){if(openTrade(mk.ticker))return;const fee=kfee(ask);
+// multi-trade (Dec 14, 2026): a window can hold several paper trades; openTrade = the OPEN one, else the latest (closed) one.
+const winTrades=tk=>TR.filter(x=>x.ticker===tk);
+const openTrade=tk=>{const a=winTrades(tk);const o=a.filter(x=>x.status==="open");return o.length?o[o.length-1]:(a.length?a[a.length-1]:null);};
+function paperEntry(t,mk,side,pSide,ask,edge,M,flip){if(TR.some(x=>x.ticker===mk.ticker&&x.status==="open"))return false;const fee=kfee(ask);const prev=winTrades(mk.ticker);
   TR.push({id:TR.length+1,ticker:mk.ticker,side,qty:1,entry_ts:t,entry_price:ask,entry_fee:fee,p_entry:pSide,edge,exit_ts:null,exit_price:null,exit_fee:null,exit_reason:null,result:null,settle_price:null,pnl:null,closed_ts:null,status:"open",close:mk.close});
   if(TR.length>2000)TR.splice(0,TR.length-2000);save(LSK.tr,TR);const bid=side==="YES"?mk.yes_bid:mk.no_bid;
-  addEvent(t,mk.ticker,"ENTRY",side,M.P,W.lastP,"PAPER buy 1 "+side+" @ "+Math.round(ask*100)+"c (fee "+(fee*100).toFixed(2)+"c), edge "+(edge>=0?"+":"")+edge.toFixed(1)+" pts > required "+(requiredEdge(ask,bid)||0).toFixed(1)+" (demo-book quote)");}
+  addEvent(t,mk.ticker,"ENTRY",side,M.P,W.lastP,"PAPER buy 1 "+side+" @ "+Math.round(ask*100)+"c (fee "+(fee*100).toFixed(2)+"c), edge "+(edge>=0?"+":"")+edge.toFixed(1)+" pts > required "+(requiredEdge(ask,bid)||0).toFixed(1)+" (demo-book quote)"+(flip?" [FLIP "+flip+"]":(prev.length?" [re-entry #"+(prev.length+1)+" this window: "+(prev[prev.length-1].side!==side?"flip from":"same side as")+" "+prev[prev.length-1].side+"]":"")));
+  W.last_add_ts=null;return true;}
 function paperExit(t,mk,reason,M){const x=openTrade(mk.ticker);if(!x||x.status!=="open")return;const bid=(x.side==="YES"?mk.yes_bid:mk.no_bid)||0;const xf=kfee(bid);const pnl=(bid-x.entry_price-x.entry_fee-xf)*x.qty;
   Object.assign(x,{exit_ts:t,exit_price:bid,exit_fee:xf,exit_reason:reason,pnl,closed_ts:t,status:"exited"});save(LSK.tr,TR);
+  W.last_exit_ts=t;
   addEvent(t,mk.ticker,"PAPER_EXIT",x.side,M.P,W.lastP,"PAPER sell "+(x.qty||1)+" "+x.side+" @ "+Math.round(bid*100)+"c, P&L "+(pnl>=0?"+":"")+pnl.toFixed(2)+" USD ("+reason+")");}
 function startWindow(mk){const tk=mk.ticker;W.ticker=tk;W.call=null;W.lastVetoKey=null;W.vetoPend=null;
   const adds=(EVS[tk]||[]).filter(e=>e.kind==="ADD");W.last_add_ts=adds.length?adds[adds.length-1].ts:null;W.smart_hold_key=null;W.smart_hold_t=0;
   const ev=(EVS[tk]||[]).filter(e=>e.kind==="CALL"||e.kind==="EXIT");if(ev.length&&ev[ev.length-1].kind==="CALL"){const e=ev[ev.length-1];W.call={side:e.side,p_entry:e.side==="YES"?e.p_yes:100-e.p_yes,t:e.ts};}
+  const wt=winTrades(tk);const lt=wt.length?wt[wt.length-1]:null;if(lt&&W.last_add_ts!=null&&W.last_add_ts<lt.entry_ts)W.last_add_ts=null;
+  const lx=wt.filter(x=>x.exit_ts).map(x=>x.exit_ts);W.last_exit_ts=lx.length?Math.max(...lx):null;W.flips={};
+  (EVS[tk]||[]).filter(e=>e.kind==="FLIP"&&/bought/.test(e.reason||"")).forEach(e=>{const d=String(e.reason).split(" ")[1].replace(":","");W.flips[d]=(W.flips[d]||0)+1;});
   RIB[tk]=(load(LSK.rib,{})[tk])||[];CW.tk=null;if(!SC.pts[tk])SC.pts[tk]={close:mk.close,p:[]};}
 function maybeAdd(t,mk,call,M,tr){
   // ADD-ON (paper): add 1 contract to the OPEN same-side position when it is winning and P(side)/edge have strengthened.
@@ -310,10 +318,32 @@ function maybeAdd(t,mk,call,M,tr){
   tr.qty=q+1;tr.entry_price=newPx;tr.entry_fee=newFee;save(LSK.tr,TR);W.last_add_ts=t;
   const sg=v=>(v>=0?"+":"")+v.toFixed(1);
   addEvent(t,mk.ticker,"ADD",tr.side,M.P,M.p_yes,"PAPER add 1 "+tr.side+" @ "+Math.round(ask*100)+"c (fee "+(fee*100).toFixed(2)+"c) -> "+(q+1)+" contracts, avg "+(newPx*100).toFixed(1)+"c; P("+tr.side+") "+ps.toFixed(0)+"%, edge "+sg(edge)+" > required "+req.toFixed(1)+" + "+CFG.addon_edge_extra);}
+const projectedSide=pY=>pY>50?"YES":(pY<50?"NO":null);
+function flipSignal(M,mk,side){const CX=M.cross||{};const sk=CX.spot_k;if(sk==null||CX.stale)return null;
+  const wa=(side==="YES")===!!mk.yes_above;const spotAgainst=wa?sk<0:sk>0;const lvl=CX.level||0;
+  const cwAgainst=lvl>=CFG.flip_cw_level&&(CX.dir||0)===(wa?-1:1);return spotAgainst&&cwAgainst?{spot_k:sk,level:lvl}:null;}
 function decide(M,mk,t){const pY=M.p_yes,pc=M.p_cross,rev=M.reversal,cmin=CFG.call_min_prob;W.lastP=pY;const cand=pY>=cmin?"YES":(pY<=100-cmin?"NO":null);const sp=s=>s==="YES"?pY:100-pY;
-  const blocker=s=>{if(!M.fresh)return "stale data";if(pc>CFG.cross_lock)return "cross risk "+Math.round(pc*100)+"% > "+Math.round(CFG.cross_lock*100)+"% - calls locked";if(rev)return "reversal warning ("+M.rev_detail+")";return null;};
-  let call=W.call,veto=null,exited=false;const prevSide=call?call.side:null;
-  if(call){const ps=sp(call.side);let why=null;if(rev)why="reversal warning: "+M.rev_detail;else if(ps<CFG.exit_side_below)why="P("+call.side+") "+Math.round(ps)+"% < "+CFG.exit_side_below+"%";
+  const proj=projectedSide(pY);
+  const blocker=(s,entry)=>{if(!M.fresh)return "stale data";const relaxed=entry&&CFG.ev_entry&&proj===s;
+    if(pc>CFG.cross_lock&&!relaxed)return "cross risk "+Math.round(pc*100)+"% > "+Math.round(CFG.cross_lock*100)+"% - calls locked";if(rev&&!relaxed)return "reversal warning ("+M.rev_detail+")";return null;};
+  let call=W.call,veto=null,exited=false,exitedThisTick=false,flipDone=false;const prevSide=call?call.side:null;
+  const warm=now()-T0<60||S.basis==null;
+  const tOpenF=openTrade(mk.ticker);
+  if(CFG.flip_enabled&&tOpenF&&tOpenF.status==="open"&&M.fresh){
+    const held=tOpenF.side,opp=held==="YES"?"NO":"YES",kd=held+">"+opp;const fs=flipSignal(M,mk,held);W.flips=W.flips||{};
+    if(fs&&(W.flips[kd]||0)<CFG.flip_max_per_direction){
+      const why="FLIP "+kd+": spot "+(fs.spot_k>=0?"+":"")+fs.spot_k.toFixed(1)+" USD through the strike against "+held+", cross warning L"+fs.level+" against it";
+      addEvent(t,mk.ticker,"EXIT",held,M.P,pY,why);exited=true;exitedThisTick=true;paperExit(t,mk,why,M);W.call=call=null;
+      let bought=false,note="";const ask=opp==="YES"?mk.yes_ask:mk.no_ask,bid=opp==="YES"?mk.yes_bid:mk.no_bid;const req=requiredEdge(ask,bid);
+      if(Math.floor(M.T)<CFG.flip_min_secs)note="not bought: "+Math.floor(M.T)+"s left < "+CFG.flip_min_secs+"s";
+      else if(!ask||ask<=0||ask>=1||req==null)note="not bought: bad contract pricing";
+      else{const edge=sp(opp)-ask*100;
+        if(edge<=req)note="not bought: EV not positive (edge "+(edge>=0?"+":"")+edge.toFixed(1)+" <= required "+req.toFixed(1)+" at "+opp+" ask "+Math.round(ask*100)+"c)";
+        else if(warm)note="not bought: warming up";
+        else{bought=paperEntry(t,mk,opp,sp(opp),ask,edge,M,kd)===true;
+          if(bought){W.flips[kd]=(W.flips[kd]||0)+1;W.call=call={side:opp,p_entry:sp(opp),t};addEvent(t,mk.ticker,"CALL",opp,M.P,pY,"LEAN "+opp+" (flip): P("+opp+") "+Math.round(sp(opp))+"%, cross "+Math.round(pc*100)+"%, conf "+M.confidence);}}}
+      addEvent(t,mk.ticker,"FLIP",opp,M.P,pY,"FLIP "+kd+": sold "+held+"; "+(bought?"bought "+opp:note));flipDone=true;}}
+  if(call&&!flipDone){const ps=sp(call.side);let why=null;if(rev)why="reversal warning: "+M.rev_detail;else if(ps<CFG.exit_side_below)why="P("+call.side+") "+Math.round(ps)+"% < "+CFG.exit_side_below+"%";
     else if(pc>=CFG.exit_cross&&ps<=call.p_entry-CFG.exit_fade_pts)why="P(cross) "+Math.round(pc*100)+"% >= 60% and P("+call.side+") faded "+Math.round(call.p_entry-ps)+" pts from entry";
     else if(cand&&cand!==call.side&&blocker(cand)==null)why="opposite flip to LEAN "+cand;
     const tOpen=openTrade(mk.ticker);
@@ -327,10 +357,19 @@ function decide(M,mk,t){const pY=M.p_yes,pc=M.p_cross,rev=M.reversal,cmin=CFG.ca
         if(W.smart_hold_key!==hk||t-(W.smart_hold_t||0)>=30){W.smart_hold_key=hk;W.smart_hold_t=t;
           addEvent(t,mk.ticker,"HOLD",call.side,M.P,pY,"SMART HOLD (no strike cross projected, P("+call.side+") "+ps.toFixed(0)+"% >= "+CFG.smart_ps_below+"%, cross warning L"+cwLvl+"): trigger was "+why);}
         why=null;}}
-    if(why){addEvent(t,mk.ticker,"EXIT",call.side,M.P,pY,why);exited=true;paperExit(t,mk,why,M);W.call=call=null;}}
-  if(!call){if(cand){const b=blocker(cand);if(b)veto=b;else{W.call=call={side:cand,p_entry:sp(cand),t};addEvent(t,mk.ticker,"CALL",cand,M.P,pY,"LEAN "+cand+": P("+cand+") "+Math.round(sp(cand))+"%, cross "+Math.round(pc*100)+"%, conf "+M.confidence);}}
+    if(why){addEvent(t,mk.ticker,"EXIT",call.side,M.P,pY,why);exited=true;exitedThisTick=true;paperExit(t,mk,why,M);W.call=call=null;}}
+  if(!call&&!flipDone){if(cand){const b=blocker(cand,true);if(b)veto=b;else{W.call=call={side:cand,p_entry:sp(cand),t};addEvent(t,mk.ticker,"CALL",cand,M.P,pY,"LEAN "+cand+": P("+cand+") "+Math.round(sp(cand))+"%, cross "+Math.round(pc*100)+"%, conf "+M.confidence);}}
+    else if(CFG.ev_entry&&proj&&M.fresh&&!(openTrade(mk.ticker)&&openTrade(mk.ticker).status==="open")){
+      const ask_=proj==="YES"?mk.yes_ask:mk.no_ask,bid_=proj==="YES"?mk.yes_bid:mk.no_bid;const req_=requiredEdge(ask_,bid_);
+      if(ask_&&ask_>0&&ask_<1&&req_!=null&&sp(proj)-ask_*100>req_){W.call=call={side:proj,p_entry:sp(proj),t,ev:true};
+        addEvent(t,mk.ticker,"CALL",proj,M.P,pY,"EV "+proj+": projected settlement "+proj+", P("+proj+") "+sp(proj).toFixed(0)+"%, edge "+(sp(proj)-ask_*100>=0?"+":"")+(sp(proj)-ask_*100).toFixed(1)+" > required "+req_.toFixed(1)+" at ask "+Math.round(ask_*100)+"c");}
+      else veto="insufficient evidence (P(YES) "+Math.round(pY)+"%, need >= "+cmin+" or <= "+(100-cmin)+")";}
     else veto="insufficient evidence (P(YES) "+Math.round(pY)+"%, need >= "+cmin+" or <= "+(100-cmin)+")";}
-  if(call){const tr=openTrade(mk.ticker);if(tr){if(tr.status!=="open")veto="one position per market (already traded this window)";else maybeAdd(t,mk,call,M,tr);}
+  if(call&&!flipDone){const tr=openTrade(mk.ticker);
+    if(tr&&tr.status==="open")maybeAdd(t,mk,call,M,tr);
+    else if(tr&&!CFG.reentry)veto="one position per market (already traded this window)";
+    else if(exitedThisTick)veto="re-entry waits: exit happened on this update (no entry in the same tick as an exit)";
+    else if(W.last_exit_ts&&t-W.last_exit_ts<CFG.reentry_cooldown_s)veto="re-entry cooldown ("+(t-W.last_exit_ts).toFixed(1)+"s of "+CFG.reentry_cooldown_s+"s after the last exit)";
     else{const ask=call.side==="YES"?mk.yes_ask:mk.no_ask,bid=call.side==="YES"?mk.yes_bid:mk.no_bid;const req=requiredEdge(ask,bid);
       if(!ask||ask<=0||ask>=1)veto="bad contract pricing (no ask on Kalshi)";else if(req==null)veto="bad contract pricing (no "+call.side+" bid - spread unknown)";
       else{const edge=sp(call.side)-ask*100;if(edge<=req)veto="bad contract pricing (edge "+(edge>=0?"+":"")+edge.toFixed(1)+" <= required "+req.toFixed(1)+" pts at "+call.side+" ask "+Math.round(ask*100)+"c)";
