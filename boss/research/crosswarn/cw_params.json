@@ -1,0 +1,23 @@
+{
+ "cw_db_usd": 5.0,
+ "cw_lag_s": 2,
+ "cw_vel_s": 15,
+ "cw_lam": 0.0,
+ "cw_ka": 0.0,
+ "cw_kc": 0.0,
+ "cw_drift_cap_s": 30,
+ "cw_vcap": 0.6,
+ "cw_sig_k": 0.7,
+ "cw_e0": 2.0,
+ "cw_b_warn": 0.0,
+ "cw_b_conf": 0.0,
+ "cw_watch_p60": 0.55,
+ "cw_watch_p30": 0.03,
+ "cw_warn_p30": 0.2,
+ "cw_warn_p60": 0.95,
+ "cw_exit_frac": 0.5,
+ "cw_hold_s": 12,
+ "cw_cross_eta_s": 4,
+ "cw_zone_usd": 150.0,
+ "cw_exit_shadow": false
+}
