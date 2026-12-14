@@ -52,6 +52,9 @@ DEFAULT_CFG = {
     "kalshi_trades_poll_s": 2.0, "kalshi_live_poll_s": 1.0, "kalshi_markets_poll_s": 5.0,
     "vol_window_s": 60, "vol_halflife_s": 15, "vol_floor_frac": 0.5, "coinbase_ws": True, "lat_red_ms": 1000,
     "veto_debounce_s": 3.0,
+    # smart exit + add-on (Dec 14, 2026; backtest in research/multientry). Both switchable; re-entry stays off (one position per window).
+    "smart_exit": False, "smart_ps_below": 35, "smart_cw_level": 2,
+    "addon": False, "addon_cap": 3, "addon_gap_s": 60, "addon_ps": 70, "addon_edge_extra": 3.0, "addon_pc_max": 0.30, "addon_min_secs": 60,
     # confirmed-move SHADOW model (Dec 13, 2026). "current" = A-F drive P(YES) exactly as before; the confirmed model is
     # computed, shown, logged and scored in shadow. "confirmed" = the confirmed model drives P(YES)/calls/paper trades.
     "model_version": "current", "venue_ws": True, "venue_keep_s": 1500,
@@ -1924,7 +1927,7 @@ def paper_exit(now, mk, reason):
       (now, bid, xf, reason, pnl, now, t["id"]))
     W["trade"] = open_trade(mk["ticker"])
     add_event(now, mk["ticker"], "PAPER_EXIT", t["side"], S["brti"], W.get("last_p_yes", 0),
-              f"PAPER sell 1 {t['side']} @ {bid * 100:.0f}c, P&L {pnl:+.2f} USD ({reason})")
+              f"PAPER sell {t['qty']} {t['side']} @ {bid * 100:.0f}c, P&L {pnl:+.2f} USD ({reason})")
     write_trades_csv()
 
 
@@ -1940,9 +1943,43 @@ def start_window(mk):
     W.clear()
     lm = q("SELECT MAX(ts) m FROM minute_log WHERE ticker=?", (tk,))
     rib = [[r["ts"], r["p_yes"]] for r in q("SELECT ts,p_yes FROM ticks WHERE ticker=? ORDER BY ts", (tk,))]
-    W.update({"ticker": tk, "call": call, "last_veto_key": None, "bucket": int(lm[0]["m"] // CFG["log_every_s"]) if lm and lm[0]["m"] else None,
+    adds = q("SELECT MAX(ts) m FROM events WHERE ticker=? AND kind='ADD'", (tk,))
+    W.update({"ticker": tk, "call": call, "last_veto_key": None, "last_add_ts": adds[0]["m"] if adds and adds[0]["m"] else None, "bucket": int(lm[0]["m"] // CFG["log_every_s"]) if lm and lm[0]["m"] else None,
               "trade": open_trade(tk), "last_p_yes": 50, "ribbon": rib})
+    if W.get("last_add_ts") is None:
+        W.pop("last_add_ts", None)
     log(f"WINDOW {tk} strike {mk['strike']} ({mk['strike_src']}) closes {phx_str(mk['close'])} MST; restored call={call}")
+
+
+def maybe_add(now, mk, call, M, t, sp):
+    """ADD-ON (paper): add 1 contract to the OPEN same-side position when it is winning and P(side)/edge have strengthened.
+    trades keeps ONE row per ticker, so qty, entry_price (weighted average) and entry_fee (weighted average per contract) are updated in place;
+    the exit / settlement P&L formulas multiply by qty, so they stay correct."""
+    if not CFG.get("addon") or t["status"] != "open" or call["side"] != t["side"] or t["qty"] >= CFG["addon_cap"]:
+        return
+    if now - W.get("last_add_ts", t["entry_ts"]) < CFG["addon_gap_s"]:
+        return
+    if M["secs_left"] < CFG["addon_min_secs"] or M["p_cross"] > CFG["addon_pc_max"] or M["reversal"] or not M["fresh"]:
+        return
+    ask = mk.get("yes_ask") if t["side"] == "YES" else mk.get("no_ask")
+    bid = mk.get("yes_bid") if t["side"] == "YES" else mk.get("no_bid")
+    req = required_edge(ask, bid)
+    if req is None or not ask or not (0 < ask < 1):
+        return
+    ps = M["p_yes"] if t["side"] == "YES" else 100 - M["p_yes"]
+    edge = ps - ask * 100
+    if ps < CFG["addon_ps"] or edge <= req + CFG["addon_edge_extra"] or bid < t["entry_price"] - 1e-9:
+        return  # must be winning (bid >= average entry) and the edge must exceed the entry requirement by addon_edge_extra
+    q_, fee = t["qty"], kfee(ask)
+    new_px = (t["entry_price"] * q_ + ask) / (q_ + 1)
+    new_fee = (t["entry_fee"] * q_ + fee) / (q_ + 1)
+    x("UPDATE trades SET qty=?, entry_price=?, entry_fee=? WHERE id=?", (q_ + 1, new_px, new_fee, t["id"]))
+    W["trade"] = open_trade(mk["ticker"])
+    W["last_add_ts"] = now
+    add_event(now, mk["ticker"], "ADD", t["side"], S["brti"], M["p_yes"],
+              f"PAPER add 1 {t['side']} @ {ask * 100:.0f}c (fee {fee * 100:.2f}c) -> {q_ + 1} contracts, avg {new_px * 100:.1f}c; "
+              f"P({t['side']}) {ps:.0f}%, edge {edge:+.1f} > required {req:.1f} + {CFG['addon_edge_extra']:g}")
+    write_trades_csv()
 
 
 def decide(M, mk, now):
@@ -1977,6 +2014,25 @@ def decide(M, mk, now):
             why = f"P(cross) {pc * 100:.0f}% >= 60% and P({call['side']}) faded {call['p_entry'] - ps:.0f} pts from entry"
         elif cand and cand != call["side"] and blocker(cand) is None:
             why = f"opposite flip to LEAN {cand}"
+        t_open = W.get("trade")
+        if why and CFG.get("smart_exit") and t_open and t_open["status"] == "open":
+            # SMART EXIT: an exit trigger fired - sell only if a real strike cross against the position is projected, otherwise HOLD.
+            CX_ = M.get("cross") or {}
+            wa_ = (call["side"] == "YES") == bool(mk["yes_above"])  # this side wins if the 60s average finishes ABOVE the strike
+            cw_lvl_ = CX_.get("level", 0) or 0
+            cw_against = cw_lvl_ >= CFG["smart_cw_level"] and CX_.get("dir", 0) == (-1 if wa_ else 1)
+            if ps < CFG["smart_ps_below"]:
+                why += f" | SMART: cross projected (P({call['side']}) {ps:.0f}% < {CFG['smart_ps_below']}%)"
+            elif cw_against:
+                why += f" | SMART: strike-cross warning level {cw_lvl_} against the position"
+            else:
+                hk = why.split(" ")[0]
+                if W.get("smart_hold_key") != hk or now - W.get("smart_hold_t", 0) >= 30:
+                    W["smart_hold_key"], W["smart_hold_t"] = hk, now
+                    add_event(now, mk["ticker"], "HOLD", call["side"], M["brti"], p_yes,
+                              f"SMART HOLD (no strike cross projected, P({call['side']}) {ps:.0f}% >= {CFG['smart_ps_below']}%, "
+                              f"cross warning L{cw_lvl_}): trigger was {why}")
+                why = None  # noise: keep the position and the call
         if why:
             add_event(now, mk["ticker"], "EXIT", call["side"], M["brti"], p_yes, why)
             exited = True
@@ -1999,6 +2055,8 @@ def decide(M, mk, now):
         if t:
             if t["status"] != "open":
                 veto = "one position per market (already traded this window)"
+            else:
+                maybe_add(now, mk, call, M, t, sp)
         else:
             ask = mk.get("yes_ask") if call["side"] == "YES" else mk.get("no_ask")
             bid = mk.get("yes_bid") if call["side"] == "YES" else mk.get("no_bid")
