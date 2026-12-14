@@ -8,7 +8,7 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% -25%,#13245a 0%,#070c22 42%,#020309 100%);color:var(--txt);font-family:Inter,"Inter Tight","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
 body:before{content:"";position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(rgba(34,230,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(34,230,255,.035) 1px,transparent 1px);background-size:40px 40px;mask-image:radial-gradient(ellipse at center,#000 30%,transparent 85%)}
-#app{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;height:100vh;padding:10px 12px;gap:9px}
+#app{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;height:100vh;padding:10px 12px;gap:9px}
 .panel{position:relative;background:linear-gradient(180deg,rgba(20,32,72,.55),rgba(7,11,28,.72));border:1px solid var(--line);border-radius:14px;box-shadow:inset 0 0 30px rgba(34,230,255,.05),0 8px 30px rgba(0,0,0,.45)}
 .mono{font-family:"JetBrains Mono","DejaVu Sans Mono","Liberation Mono",monospace;font-variant-numeric:tabular-nums}
 header{display:flex;align-items:stretch;min-width:0;overflow:hidden;gap:0;padding:8px 6px;min-height:78px}
@@ -163,6 +163,13 @@ footer .lab{line-height:1.25}
   <div class="fc chipsCell"><div class="lab">Last 5 windows</div><div class="chips" id="chips"></div></div>
   <div class="fc" style="min-width:0;max-width:252px"><div class="lab">Updated · source</div><div class="mono" id="upd" style="font-size:11.5px;line-height:1.2;white-space:nowrap">—</div><div class="lab" id="fsrc" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</div><div class="lab never">PAPER / SIMULATED · NEVER REAL ORDERS</div></div>
 </footer>
+<div class="panel" id="demoBar" style="display:flex;align-items:center;gap:0;padding:3px 6px;min-height:34px;font-size:12px;overflow:hidden">
+  <div class="fc"><div class="lab" style="color:var(--mag);font-weight:900;letter-spacing:.14em">KALSHI DEMO · FAKE MONEY</div><div class="mono" id="dmStat" style="font-size:11.5px">—</div></div>
+  <div class="fc"><div class="lab">Demo balance</div><div class="mono" id="dmBal">—</div></div>
+  <div class="fc"><div class="lab">Open demo position (BOSS)</div><div class="mono" id="dmPos">—</div></div>
+  <div class="fc"><div class="lab">Demo P&amp;L today</div><div class="mono" id="dmPnl">—</div></div>
+  <div class="fc" style="border-right:0;min-width:0"><div class="lab">Last demo order</div><div class="mono" id="dmLast" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div></div>
+</div>
 </div>
 <div id="tip"></div>
 <script>
@@ -237,6 +244,7 @@ function dom(){
     if(bidc!=null&&o.ticker===s.ticker){const mk_=(bidc-o.entry_price)*q;oTxt+=" · mark "+(mk_>=0?"+":"−")+"$"+Math.abs(mk_).toFixed(2);}
     oTip=q+" contract"+(q>1?"s":"")+" (max 3) · average entry "+avgc.toFixed(1)+"¢ · average entry fee "+(o.entry_fee*100).toFixed(2)+"¢/contract · mark = (bid − avg entry) × contracts, before exit fee";}
   setTxt("opos",oTxt,o?C.gold:C.dim);$("opos").title=oTip;
+  demoPanel(D.demo);
   const ch=$("chips");ch.innerHTML="";
   (D.last5||[]).forEach(w=>{const d=document.createElement("div");d.className="chip "+(w.result==="YES"?"yes":"no");
     let t=w.result;if(w.trade_pnl!=null)t+=" "+(w.trade_pnl>=0?"+":"")+w.trade_pnl.toFixed(2);
@@ -414,6 +422,23 @@ function tradeDemoEvents(evs,m,ser){if(!TD||!m||!ser||!ser.length)return evs;
     {ts:P[4][0],kind:"PAPER_EXIT",side:"YES",price:P[4][1],reason:"PAPER sell 3 YES @ 78c, P&L +0.11 USD (P(YES) 31% < 35% SMART: cross projected)",demo:1},
     {ts:P[5][0],kind:"ENTRY",side:"NO",price:P[5][1],reason:"PAPER buy 1 NO @ 71c (fee 1.45c), edge +12.0 pts > required 3.0",demo:1},
     {ts:P[6][0],kind:"PAPER_EXIT",side:"NO",price:P[6][1],reason:"PAPER sell 1 NO @ 58c, P&L -0.16 USD (reversal warning: 60s-avg snapped back toward strike)",demo:1}]);}
+function demoPanel(dm){try{
+  if(!dm){setTxt("dmStat","not available",C.dim);return;}
+  const st=dm.status||"—";let lab=st.toUpperCase();if(!dm.enabled)lab="OFF";
+  if(dm.stop)lab+=" · STOPPED ("+dm.stop+")";else if(dm.paused)lab+=" · PAUSED (daily loss limit)";
+  setTxt("dmStat",lab,st==="connected"&&dm.enabled&&!dm.stop?C.green:C.amber);$("dmStat").title=(dm.detail||"")+" | host "+(dm.host||"");
+  setTxt("dmBal",dm.balance==null?"—":"$"+Number(dm.balance).toFixed(2));
+  const ps=dm.positions||[];
+  setTxt("dmPos",ps.length?ps.map(p=>{const a=p.avg*100;return (p.count%1?p.count.toFixed(1):p.count)+" "+p.side+" @ avg "+a.toFixed(a%1?1:0)+"¢ ($"+Number(p.usd).toFixed(2)+")";}).join(" · "):"none",ps.length?C.gold:C.dim);
+  const pt=dm.pnl_today;setTxt("dmPnl",pt==null?"—":money(pt)+(dm.pnl_all!=null?"  (all "+money(dm.pnl_all)+")":""),pt>=0?C.green:C.red);
+  const o=dm.last_order;
+  if(!o)setTxt("dmLast","none yet",C.dim);else{const px=o.avg_price!=null?o.avg_price:o.limit_price;
+    const t=(o.action||"").toUpperCase()+" "+(o.kind||"")+" "+(o.side||"")+(o.req_count?" ×"+o.req_count:"")+(px!=null?" @ "+Math.round(px*100)+"¢":"")+(o.filled?" · filled "+o.filled+(px!=null?" ($"+(o.filled*px).toFixed(2)+")":""):"")+" · "+String(o.status||"").toUpperCase()+(o.note&&o.status!=="filled"&&o.status!=="partial"?" · "+o.note:"");
+    setTxt("dmLast",tPhxS(o.ts)+" "+t,o.status==="filled"||o.status==="partial"?C.green:C.amber);$("dmLast").title=t+(o.order_id?" · order "+o.order_id:"");}
+  DEMOFILL=dm.filled_events||[];}catch(e){}}
+let DEMOFILL=[];
+function demoFilledNear(e){const k=e.kind==="ENTRY"?"ENTRY":e.kind==="ADD"?"ADD":e.kind==="PAPER_EXIT"?"PAPER_EXIT":null;if(!k)return false;return DEMOFILL.some(f=>f.kind===k&&Math.abs(f.ts-e.ts)<20);}
+function drawDemoTag(x,cx,cy){x.save();x.fillStyle="#ff2bd6";x.strokeStyle="#fff";x.lineWidth=1;x.beginPath();x.arc(cx,cy,6.5,0,7);x.fill();x.stroke();x.fillStyle="#fff";x.font="900 8px Inter,sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText("D",cx,cy+0.5);x.restore();}
 function drawHero(t){
   const [x,w,h]=ctxOf("hero");x.clearRect(0,0,w,h);hits=[];
   if(!D||!D.market||!D.series||!D.series.length)return;
@@ -510,6 +535,7 @@ function drawHero(t){
     else if(e.kind==="PAPER_EXIT"){const mx=clampM(ex,22),my=clampM(ey,22,h);drawGiantX(x,mx,my,t);
       const c=tmCents(e.reason),pl=(String(e.reason||"").match(/P&L\s*([+\-−]?[\d.]+)\s*USD/)||[])[1];
       hits.push({x:mx,y:my,r:22,txt:tPhxS(e.ts)+" · PAPER EXIT "+(e.side||"")+(c!=null?" @ "+c+"¢":"")+(pl!=null?" · P&L "+pl+" USD":"")+(e.demo?" · DEMO":"")+"\n"+(e.reason||"")});}});
+  TMEV.forEach(e=>{if(!e.demo&&demoFilledNear(e)){const ex=X(e.ts);const ey=e.price?Y(e.price):y1-8;drawDemoTag(x,clampM(ex,19)+15,clampM(ey,19,h)-15);}});
   // reversal banner
   if(M.reversal){x.save();x.globalAlpha=0.6+0.4*Math.sin(t/180);x.fillStyle=C.amber;x.font="bold 13px Inter";x.textAlign="left";x.textBaseline="top";x.fillText("⚠ REVERSAL WARNING — "+(M.rev_detail||""),x0+8,y0+4);x.restore();}
   if(M.confirm){const cf=M.confirm,cst=M.cone_strength??0,lab=cf.label==="CONFIRMED STRONG"?"STRONG":cf.label==="CONFIRMED LIGHT"?"LIGHT":"UNCONFIRMED";

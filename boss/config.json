@@ -45,5 +45,12 @@
   "addon_ps": 70,
   "addon_edge_extra": 3.0,
   "addon_pc_max": 0.3,
-  "addon_min_secs": 60
+  "addon_min_secs": 60,
+  "demo_trading": true,
+  "demo_env_file": "/workspace/btc15-strong-momentum/.env",
+  "demo_key_path_override": null,
+  "demo_min_order_usd": 10.0,
+  "demo_max_usd_per_window": 40.0,
+  "demo_max_daily_loss_usd": 150.0,
+  "demo_max_orders_per_window": 8
 }
