@@ -59,5 +59,19 @@
   "flip_max_per_direction": 1,
   "flip_cw_level": 2,
   "flip_min_secs": 20,
-  "ev_entry": true
+  "ev_entry": true,
+  "demo_retry_enabled": true,
+  "demo_retry_sell_fast_tries": 5,
+  "demo_retry_sell_fast_interval_s": 2.0,
+  "demo_retry_sell_slow_interval_s": 4.0,
+  "demo_retry_sell_max_tries": 150,
+  "demo_retry_sell_min_secs": 3.0,
+  "demo_retry_buy_tries": 3,
+  "demo_retry_buy_interval_s": 1.5,
+  "demo_retry_buy_min_secs": 20.0,
+  "demo_retry_buy_max_age_s": 20.0,
+  "demo_retry_max_price_worse": 0.1,
+  "demo_retry_max_per_window": 40,
+  "demo_retry_tick_max_age_s": 10.0,
+  "demo_retry_catchup_buys": true
 }
