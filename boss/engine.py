@@ -70,6 +70,9 @@ DEFAULT_CFG = {
     "flip_enabled": True, "flip_max_per_direction": 1, "flip_cw_level": 2, "flip_min_secs": 20,
     "ev_entry": True,
     "smart_exit": False, "smart_ps_below": 35, "smart_cw_level": 2,
+    # floor65 (Dec 16, 2026, Zach: "65 on buys and keep exits where they are"): no new BUY (paper entry, flip buy, add-on,
+    # demo/live mirror buy, buy retry, catch-up buy) at a price below this for the side being bought. 0 = off. SELLS/EXITS are never affected.
+    "min_entry_price": 0.65,
     "addon": False, "addon_cap": 3, "addon_gap_s": 60, "addon_ps": 70, "addon_edge_extra": 3.0, "addon_pc_max": 0.30, "addon_min_secs": 60,
     # confirmed-move SHADOW model (Dec 13, 2026). "current" = A-F drive P(YES) exactly as before; the confirmed model is
     # computed, shown, logged and scored in shadow. "confirmed" = the confirmed model drives P(YES)/calls/paper trades.
@@ -1925,6 +1928,33 @@ def write_trades_csv():
     os.replace(fp + ".tmp", fp)
 
 
+def entry_floor():
+    """floor65: minimum buy price for the side being bought (0 = off)."""
+    try:
+        return float(CFG.get("min_entry_price") or 0)
+    except Exception:
+        return 0.0
+
+
+def below_entry_floor(px):
+    f = entry_floor()
+    try:
+        return f > 0 and px is not None and float(px) < f - 1e-9
+    except Exception:
+        return False
+
+
+def floor_skip(now, mk, side, px, what="buy"):
+    """floor65: log a below-floor buy skip once per window/side/what (not every tick)."""
+    seen = W.setdefault("floor_skip_logged", set())
+    k = (mk["ticker"], side, what)
+    if k in seen:
+        return
+    seen.add(k)
+    add_event(now, mk["ticker"], "SKIP", side, S.get("brti"), W.get("last_p_yes", 0) or 0,
+              f"SKIP {what} {side} @ {px * 100:.0f}c < {entry_floor() * 100:.0f}c floor")
+
+
 def open_trade(ticker):
     """The window's current paper trade: the OPEN one if there is one, else the most recent (closed) trade of the window, else None.
     A window can hold several trades (multi-trade, Dec 14, 2026); only one can be open at a time."""
@@ -1941,6 +1971,9 @@ def window_trades(ticker):
 
 def paper_entry(now, mk, side, p_side, ask, edge, flip=None):
     fee = kfee(ask)
+    if below_entry_floor(ask):  # floor65: entries and flip buys
+        floor_skip(now, mk, side, ask, "buy")
+        return
     if q("SELECT 1 FROM trades WHERE ticker=? AND status='open'", (mk["ticker"],)):
         return  # one open side at a time
     prev = window_trades(mk["ticker"])
@@ -2032,6 +2065,9 @@ def maybe_add(now, mk, call, M, t, sp):
     if req is None or not ask or not (0 < ask < 1):
         return
     ps = M["p_yes"] if t["side"] == "YES" else 100 - M["p_yes"]
+    if below_entry_floor(ask):  # floor65: add-ons
+        floor_skip(now, mk, t["side"], ask, "add")
+        return
     edge = ps - ask * 100
     if ps < CFG["addon_ps"] or edge <= req + CFG["addon_edge_extra"] or bid < t["entry_price"] - 1e-9:
         return  # must be winning (bid >= average entry) and the edge must exceed the entry requirement by addon_edge_extra
@@ -2121,6 +2157,9 @@ def decide(M, mk, now):
                 note = f"not bought: {M['secs_left']}s left < {CFG.get('flip_min_secs', 20)}s"
             elif not ask or ask <= 0 or ask >= 1 or req is None:
                 note = "not bought: bad contract pricing"
+            elif below_entry_floor(ask):  # floor65
+                note = f"not bought: {opp} ask {ask * 100:.0f}c < {entry_floor() * 100:.0f}c floor"
+                floor_skip(now, mk, opp, ask, "buy")
             else:
                 edge = sp(opp) - ask * 100
                 if edge <= req:
@@ -2234,6 +2273,9 @@ def decide(M, mk, now):
                 if edge <= req:
                     veto = (f"bad contract pricing (edge {edge:+.1f} <= required {req:.1f} pts = fee {kfee(ask) * 100:.2f}c"
                             f" + half-spread {(ask - bid) * 50:.1f}c + {CFG['edge_buffer_cents']:.0f}c at {call['side']} ask {ask * 100:.0f}c)")
+                elif below_entry_floor(ask):  # floor65: show the skip as the veto reason
+                    veto = f"{call['side']} ask {ask * 100:.0f}c < {entry_floor() * 100:.0f}c entry floor"
+                    floor_skip(now, mk, call["side"], ask, "buy")
                 else:
                     paper_entry(now, mk, call["side"], sp(call["side"]), ask, edge)
     M["veto"] = veto
@@ -2914,6 +2956,7 @@ def api_dash():
         mk = dict(S["market"]) if S["market"] else None
     live = st["status"] == "LIVE"
     d = {"server_now": now, "state": st, "market": None, "pnl": pnl_stats(now)}
+    d["min_entry_price"] = CFG.get("min_entry_price")  # floor65 (dashboard tooltip)
     try:
         d["demo"] = DEMO.state()
     except Exception:

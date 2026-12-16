@@ -448,6 +448,20 @@ class DemoMirror:
                 return "sell retry still running in this window"
         return None
 
+    def buy_floor_block(self, px):
+        """floor65 (Dec 16, 2026): reason string if a BUY at px (price of the side being bought) is below cfg min_entry_price, else None.
+        Applies to first mirror buys, buy retries and catch-up buys (demo and live). Never consulted for sells/exits. 0/absent = off."""
+        try:
+            f = float(self.cfg.get("min_entry_price") or 0)
+        except Exception:
+            f = 0.0
+        try:
+            if f > 0 and px is not None and float(px) < f - 1e-9:
+                return "buy @ %.0fc < %.0fc entry floor" % (float(px) * 100, f * 100)
+        except Exception:
+            pass
+        return None
+
     def _do_buy(self, kind, ticker, side):
         if self.status not in ("connected", "error"):
             return self._skip(ticker, kind, "buy", side, "skipped: demo not connected (%s)" % self.status)
@@ -469,6 +483,9 @@ class DemoMirror:
         ask = _f(m.get("yes_ask_dollars") if side == "YES" else m.get("no_ask_dollars"))
         if not (0 < ask < 1):
             return self._skip(ticker, kind, "buy", side, "skipped: no demo ask")
+        fb = self.buy_floor_block(ask)
+        if fb:
+            return self._skip(ticker, kind, "buy", side, "skipped: " + fb)
         held_side, held = self.boss_position(ticker)[:2]
         if held > 0 and held_side and held_side != side:
             return self._skip(ticker, kind, "buy", side, "skipped: BOSS already holds the other side")
@@ -517,6 +534,11 @@ class DemoMirror:
 
     def _place(self, ticker, kind, action, side, count, px, note0=None, retry_of=None, retry_n=None):
         s = side.lower()
+        if action == "buy":  # floor65 last line of defence: no BUY order below the entry floor ever leaves (sells untouched)
+            fb = self.buy_floor_block(px)
+            if fb:
+                self._skip(ticker, kind, "buy", side, "blocked at placement: " + fb, "blocked")
+                return {"id": None, "status": "blocked", "filled": 0.0}
         coid = self.COID + action[0] + "-" + os.urandom(8).hex()
         rid = self.ex("INSERT INTO demo_orders(ts,ticker,kind,action,side,req_count,limit_price,client_order_id,status,filled,note,retry_of,retry_n,updated_ts) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                       (time.time(), ticker, kind, action, side, count, px, coid, "sending", 0, note0, retry_of, retry_n, time.time()))
@@ -893,6 +915,13 @@ class DemoMirror:
                                                 p_side, ask, bid, it["orig_px"], _f(self.c("demo_retry_max_price_worse"), 0.10),
                                                 _f(self.c("edge_buffer_cents"), 1.0), self._fee_params(), tick_age,
                                                 _f(self.c("demo_retry_tick_max_age_s"), 10.0))
+        fb = self.buy_floor_block(ask)
+        if fb:  # floor65: a retry at a fresh ask below the floor is not placed; the retry age/tries limits end the intent
+            self._retry_record_skip(it, n, "not placed: " + fb)
+            with self.pend_lock:
+                if key in self.pending:
+                    self.pending[key]["next"] = time.time() + _f(self.c("demo_retry_buy_interval_s"), 1.5)
+            return
         if not ok:
             self._retry_record_skip(it, n, "stopped: " + why)
             return self._drop(key, why)
@@ -954,6 +983,10 @@ class DemoMirror:
             g = self.buy_gate(tk, paper)
             if g:
                 self.log("%s catch-up buy %s %s not placed: %s" % (self.LABEL, tk, paper, g))
+                return
+            fb = self.buy_floor_block(ask)
+            if fb:
+                self.log("%s catch-up buy %s %s not placed: %s" % (self.LABEL, tk, paper, fb))
                 return
             acct = self.account_position(tk)
             if (paper == "YES" and acct <= -1) or (paper == "NO" and acct >= 1):
