@@ -144,6 +144,15 @@ def sell_retry_decision(side, paper_side, demo_held_side, demo_held, acct_side_h
 
 
 class DemoMirror:
+    # parameterized so LiveMirror (real money, Dec 15 2026) reuses every rule; DemoMirror's values below keep demo unchanged
+    LABEL = "DEMO"
+    BASE = DEMO_BASE
+    HOST = DEMO_HOST
+    COID = COID_PREFIX
+    T_ORD = "demo_orders"
+    T_SET = "demo_settlements"
+    SELLS_COUNT_TOWARD_ORDER_CAP = True
+
     def __init__(self, cfg, db_path, log):
         self.cfg = cfg
         self.log = log
@@ -163,7 +172,24 @@ class DemoMirror:
         self.pending = {}                     # (ticker, action, side) -> retry intent
         self.backoff_until = 0.0              # 429 back-off
         self.backoff_s = 0.0
-        _assert_demo(DEMO_BASE)
+        self._assert_host(self.BASE)
+
+    def _assert_host(self, url):
+        u = urllib.parse.urlparse(url)
+        if u.scheme != "https" or u.hostname != self.HOST:
+            raise RuntimeError("refusing Kalshi host %r (this client only talks to %s)" % (u.hostname, self.HOST))
+
+    def _sql(self, sql):
+        if self.T_ORD != "demo_orders":
+            sql = sql.replace("demo_orders", self.T_ORD).replace("demo_settlements", self.T_SET).replace("'boss-%'", "'%s%%'" % self.COID)
+        return sql
+
+    def sell_stop_reason(self):
+        return self.stop_reason()
+
+    def _cash_short(self, cost):
+        """Reason string if the account lacks buying power for an order of this many dollars, else None (demo: never)."""
+        return None
 
     def c(self, k):
         return self.cfg.get(k, DEFAULTS.get(k))
@@ -209,16 +235,17 @@ class DemoMirror:
 
     def request(self, method, path, params=None, body=None, signed=True, timeout=10.0):
         full = PREFIX + path
-        url = DEMO_BASE + path + (("?" + urllib.parse.urlencode(params)) if params else "")
-        _assert_demo(url)          # checked on EVERY request
-        _assert_demo(DEMO_BASE)
+        url = self.BASE + path + (("?" + urllib.parse.urlencode(params)) if params else "")
+        self._assert_host(url)          # checked on EVERY request
+        self._assert_host(self.BASE)
+        self._pre_request(method, path)
         data = json.dumps(body).encode() if body is not None else None
         hdr = self._headers(method, full) if signed else {"Accept": "application/json"}
         req = urllib.request.Request(url, data=data, method=method, headers=hdr)
         try:
             with self._opener.open(req, timeout=timeout) as r:
                 raw = r.read()
-                _assert_demo(r.geturl())
+                self._assert_host(r.geturl())
                 return json.loads(raw) if raw else {}
         except urllib.error.HTTPError as e:
             txt = e.read().decode("utf-8", "replace")
@@ -229,6 +256,9 @@ class DemoMirror:
             raise DemoError(e.code, txt)
 
     # ---------------- db (own connection; WAL allows concurrent access with the engine)
+    def _pre_request(self, method, path):
+        pass
+
     def _db(self):
         c = sqlite3.connect(self.db_path, timeout=15, isolation_level=None)
         c.row_factory = sqlite3.Row
@@ -236,32 +266,32 @@ class DemoMirror:
 
     def _init_db(self):
         c = self._db()
-        c.executescript("""
+        c.executescript(self._sql("""
         CREATE TABLE IF NOT EXISTS demo_orders(id INTEGER PRIMARY KEY, ts REAL, ticker TEXT, kind TEXT, action TEXT, side TEXT,
           req_count INTEGER, limit_price REAL, client_order_id TEXT UNIQUE, order_id TEXT, status TEXT, filled REAL, avg_price REAL,
           fee REAL, cost REAL, note TEXT, updated_ts REAL);
         CREATE INDEX IF NOT EXISTS demo_orders_tk ON demo_orders(ticker);
         CREATE TABLE IF NOT EXISTS demo_settlements(ticker TEXT PRIMARY KEY, result TEXT, side TEXT, count REAL, avg_cost REAL,
           fees REAL, payout REAL, pnl REAL, ts REAL);
-        """)
-        cols = [r[1] for r in c.execute("PRAGMA table_info(demo_orders)")]
+        """))
+        cols = [r[1] for r in c.execute(self._sql("PRAGMA table_info(demo_orders)"))]
         if "retry_of" not in cols:
-            c.execute("ALTER TABLE demo_orders ADD COLUMN retry_of INTEGER")   # original demo_orders.id for retry orders
+            c.execute(self._sql("ALTER TABLE demo_orders ADD COLUMN retry_of INTEGER"))   # original demo_orders.id for retry orders
         if "retry_n" not in cols:
-            c.execute("ALTER TABLE demo_orders ADD COLUMN retry_n INTEGER")
+            c.execute(self._sql("ALTER TABLE demo_orders ADD COLUMN retry_n INTEGER"))
         c.close()
 
     def rows(self, sql, args=()):
         c = self._db()
         try:
-            return [dict(r) for r in c.execute(sql, args)]
+            return [dict(r) for r in c.execute(self._sql(sql), args)]
         finally:
             c.close()
 
     def ex(self, sql, args=()):
         c = self._db()
         try:
-            return c.execute(sql, args).lastrowid
+            return c.execute(self._sql(sql), args).lastrowid
         finally:
             c.close()
 
@@ -278,15 +308,15 @@ class DemoMirror:
             self.balance_t = time.time()
             self.status = "connected"
             bal = _f(b.get("balance_dollars"), _f(b.get("balance")) / 100)
-            self.log("DEMO mirror connected (demo-api.kalshi.co), balance $%.2f" % bal)
+            self.log("DEMO mirror connected (%s), balance $%.2f" % (self.HOST, bal))
         except Exception as e:
             self.status = "auth failed"
             self.status_detail = "%s: %s" % (type(e).__name__, str(e)[:120])
             self.log("DEMO mirror auth failed: " + self.status_detail)
-        threading.Thread(target=self._worker, name="demo_mirror", daemon=True).start()
-        threading.Thread(target=self._poller, name="demo_poll", daemon=True).start()
+        threading.Thread(target=self._worker, name=self.LABEL.lower() + "_mirror", daemon=True).start()
+        threading.Thread(target=self._poller, name=self.LABEL.lower() + "_poll", daemon=True).start()
         if self.c("demo_retry_enabled"):
-            threading.Thread(target=self._retry_loop, name="demo_retry", daemon=True).start()
+            threading.Thread(target=self._retry_loop, name=self.LABEL.lower() + "_retry", daemon=True).start()
             self.log("DEMO retry enabled: sells %s quick tries @ %.1fs then every %.1fs until flat/close; buys up to %s tries @ %.1fs while signal holds"
                      % (self.c("demo_retry_sell_fast_tries"), _f(self.c("demo_retry_sell_fast_interval_s")), _f(self.c("demo_retry_sell_slow_interval_s")),
                         self.c("demo_retry_buy_tries"), _f(self.c("demo_retry_buy_interval_s"))))
@@ -385,7 +415,7 @@ class DemoMirror:
                     pass
 
     def _skip(self, ticker, kind, action, side, note, status="skipped"):
-        coid = COID_PREFIX + "skip-" + os.urandom(6).hex()
+        coid = self.COID + "skip-" + os.urandom(6).hex()
         self.ex("INSERT INTO demo_orders(ts,ticker,kind,action,side,client_order_id,status,filled,note,updated_ts) VALUES(?,?,?,?,?,?,?,?,?,?)",
                 (time.time(), ticker, kind, action, side, coid, status, 0, note, time.time()))
         self.log("DEMO %s %s %s: %s" % (action, kind, ticker, note))
@@ -423,6 +453,9 @@ class DemoMirror:
         cap = _f(self.c("demo_max_usd_per_window"), 40)
         if spent + notional > cap + 1e-9:
             return self._skip(ticker, kind, "buy", side, "skipped: window $ cap (%.2f spent + %.2f > %.2f)" % (spent, notional, cap))
+        cs = self._cash_short(notional + count * kfee(ask, self._fee_params()))
+        if cs:
+            return self._skip(ticker, kind, "buy", side, "skipped: " + cs, "blocked")
         res = self._place(ticker, kind, "buy", side, count, ask)
         self._maybe_schedule_retry(res, ticker, kind, "buy", side, count, ask)
 
@@ -433,11 +466,11 @@ class DemoMirror:
         if held <= 0:
             return self._skip(ticker, "PAPER_EXIT", "sell", side, "skipped: BOSS holds no demo contracts here")
         side = held_side or side
-        sr = self.stop_reason()
+        sr = self.sell_stop_reason()
         if sr:
             return self._skip(ticker, "PAPER_EXIT", "sell", side, "skipped: " + sr, "blocked")
         n_orders, _ = self.window_stats(ticker)
-        if n_orders >= int(self.c("demo_max_orders_per_window")):
+        if self.SELLS_COUNT_TOWARD_ORDER_CAP and n_orders >= int(self.c("demo_max_orders_per_window")):
             return self._skip(ticker, "PAPER_EXIT", "sell", side, "skipped: max orders per window reached")
         m = self.market(ticker)
         if (m.get("status") or "").lower() not in ("active", "open"):
@@ -455,7 +488,7 @@ class DemoMirror:
 
     def _place(self, ticker, kind, action, side, count, px, note0=None, retry_of=None, retry_n=None):
         s = side.lower()
-        coid = COID_PREFIX + action[0] + "-" + os.urandom(8).hex()
+        coid = self.COID + action[0] + "-" + os.urandom(8).hex()
         rid = self.ex("INSERT INTO demo_orders(ts,ticker,kind,action,side,req_count,limit_price,client_order_id,status,filled,note,retry_of,retry_n,updated_ts) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                       (time.time(), ticker, kind, action, side, count, px, coid, "sending", 0, note0, retry_of, retry_n, time.time()))
         yes_px = px if s == "yes" else 1 - px
@@ -703,7 +736,7 @@ class DemoMirror:
         return self.rows("SELECT COUNT(*) n FROM demo_orders WHERE ticker=? AND retry_of IS NOT NULL AND order_id IS NOT NULL", (ticker,))[0]["n"]
 
     def _retry_record_skip(self, it, n, why):
-        coid = COID_PREFIX + "skip-" + os.urandom(6).hex()
+        coid = self.COID + "skip-" + os.urandom(6).hex()
         self.ex("INSERT INTO demo_orders(ts,ticker,kind,action,side,client_order_id,status,filled,note,retry_of,retry_n,updated_ts) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                 (time.time(), it["ticker"], it["kind"], it["action"], it["side"], coid, "skipped", 0,
                  "retry#%d of %d: %s" % (n, it["orig_id"], why), it["orig_id"], n, time.time()))
@@ -736,7 +769,7 @@ class DemoMirror:
     def _retry_sell(self, key, it):
         tk, side = it["ticker"], it["side"]
         n = it["n"] + 1
-        sr = self.stop_reason()
+        sr = self.sell_stop_reason()
         if sr:
             return self._drop(key, sr)
         if self._window_retry_count(tk) >= int(self.c("demo_retry_max_per_window")):
@@ -838,6 +871,10 @@ class DemoMirror:
             if count < 1:
                 self._retry_record_skip(it, n, "stopped: window $ cap (%.2f spent of %.2f)" % (spent, cap))
                 return self._drop(key, "window $ cap")
+        cs = self._cash_short(count * ask + count * kfee(ask, self._fee_params()))
+        if cs:
+            self._retry_record_skip(it, n, "stopped: " + cs)
+            return self._drop(key, cs)
         res = self._place(tk, it["kind"], "buy", side, count, ask, note0="retry#%d of %d" % (n, it["orig_id"]), retry_of=it["orig_id"], retry_n=n)
         self._after_attempt(key, it, res, n, "buy")
 
@@ -880,6 +917,10 @@ class DemoMirror:
             if spent + count * ask > _f(self.c("demo_max_usd_per_window"), 40) + 1e-9:
                 self.log("DEMO catch-up buy %s %s not placed: window $ cap" % (tk, paper))
                 return
+            cs = self._cash_short(count * ask + count * kfee(ask, self._fee_params()))
+            if cs:
+                self.log("DEMO catch-up buy %s %s not placed: %s" % (tk, paper, cs))
+                return
             sk = self.rows("SELECT id FROM demo_orders WHERE ticker=? AND action='buy' AND side=? AND status='skipped' AND ts>=? ORDER BY id LIMIT 1",
                            (tk, paper, sell_it.get("t0", 0) - 5))
             ref = sk[0]["id"] if sk else sell_it["orig_id"]
@@ -893,7 +934,7 @@ class DemoMirror:
 
     # ---------------- dashboard
     def state(self):
-        out = {"enabled": self.enabled(), "status": self.status, "detail": self.status_detail, "host": DEMO_HOST,
+        out = {"enabled": self.enabled(), "status": self.status, "detail": self.status_detail, "host": self.HOST, "label": self.LABEL,
                "balance": None, "pnl_today": None, "pnl_all": None, "last_order": None, "positions": [], "filled_events": []}
         try:
             if self.balance:
@@ -918,4 +959,175 @@ class DemoMirror:
             out["orders_sent"] = self.rows("SELECT COUNT(*) n FROM demo_orders WHERE order_id IS NOT NULL")[0]["n"]
         except Exception as e:
             out["detail"] = type(e).__name__
+        return out
+
+
+
+# ======================================================================================================================
+# LIVE mirror (REAL MONEY). Added Dec 15, 2026 at Zach's request ("Connect to my live Kalshi"), with his limits:
+# $2 per buy, stop new buys after a $50 realized loss in a day (MST), $8 of buys per window, 8 orders per window.
+# Safety:
+# - Base URL HARD-CODED to https://api.elections.kalshi.com/trade-api/v2; every request (and every response URL) is checked
+#   against that host and redirects are refused.
+# - Credentials are read in place from /workspace/kalshi-live/.env (key id + PEM path inside /workspace/kalshi-live);
+#   nothing secret is copied, printed, logged or stored.
+# - Only positions BOSS itself opened (client_order_id prefix "boss-live-", table live_orders) are ever sold; pre-existing
+#   account positions are ignored and left untouched.
+# - Kill switches: config "live_trading": false (no live client at all), or create /workspace/boss/LIVE.STOP (blocks every new
+#   live BUY at once; exits and sell retries keep running so BOSS can still get flat).
+# - Dry-run mode (self-check): every non-GET call is refused before it leaves the box.
+# ======================================================================================================================
+LIVE_BASE = "https://api.elections.kalshi.com/trade-api/v2"
+LIVE_HOST = "api.elections.kalshi.com"
+LIVE_DIR = "/workspace/kalshi-live"
+LIVE_STOP = os.path.join(BOSS_DIR, "LIVE.STOP")
+LIVE_COID = "boss-live-"
+LIVE_DEFAULTS = {
+    "live_trading": False,
+    "live_env_file": os.path.join(LIVE_DIR, ".env"),
+    "live_min_order_usd": 2.0,         # contracts per buy = ceil(2 / ask), at least 1 (entries, add-ons, flip buys, catch-ups)
+    "live_max_usd_per_window": 8.0,    # buy dollars per window (retries included)
+    "live_max_daily_loss_usd": 50.0,   # realized live P&L today (fees included) <= -50 -> no new live buys until tomorrow (MST)
+    "live_max_orders_per_window": 8,   # original orders per window (retries exempt, like demo; exits always allowed)
+    "live_retry_max_per_window": 20,
+}
+# code-level ceilings: a config typo can never make live bigger than this
+LIVE_HARD_MAX = {"live_min_order_usd": 5.0, "live_max_usd_per_window": 20.0, "live_max_daily_loss_usd": 100.0,
+                 "live_max_orders_per_window": 12, "live_retry_max_per_window": 40}
+_MISSING = object()
+
+
+class LiveMirror(DemoMirror):
+    LABEL = "LIVE"
+    BASE = LIVE_BASE
+    HOST = LIVE_HOST
+    COID = LIVE_COID
+    T_ORD = "live_orders"
+    T_SET = "live_settlements"
+    SELLS_COUNT_TOWARD_ORDER_CAP = False   # real money: an exit is never blocked by the per-window order count
+
+    def __init__(self, cfg, db_path, log, dry_run=False):
+        def _log(m):
+            log(("LIVE" + m[4:]) if isinstance(m, str) and m.startswith("DEMO") else m)
+        super().__init__(cfg, db_path, _log)
+        self.dry_run = bool(dry_run)
+        self.blocked_calls = []      # non-GET calls refused in dry-run
+        self.preexisting = {}        # ticker -> account position at startup (NOT BOSS's; never traded)
+        assert self.BASE == LIVE_BASE and self.HOST == LIVE_HOST and self.COID == LIVE_COID
+
+    def c(self, k):
+        if k.startswith("demo_"):
+            lk = "live_" + k[5:]
+            v = self.cfg[lk] if lk in self.cfg else LIVE_DEFAULTS.get(lk, _MISSING)
+            if v is not _MISSING:
+                if lk in LIVE_HARD_MAX and v is not None:
+                    v = min(_f(v), LIVE_HARD_MAX[lk])
+                    if lk in ("live_max_orders_per_window", "live_retry_max_per_window"):
+                        v = int(v)
+                return v
+        return super().c(k)   # everything else (retry timing, 5c chase cap, edge buffer) = the demo rules
+
+    def _pre_request(self, method, path):
+        if method != "GET":
+            if self.dry_run:
+                self.blocked_calls.append((method, path))
+                raise RuntimeError("LIVE dry-run: %s %s refused (no orders in dry-run)" % (method, path))
+            if not (method == "POST" and path == "/portfolio/events/orders"):
+                raise RuntimeError("LIVE client only places orders; refusing %s %s" % (method, path))
+
+    def _load_credentials(self):
+        from cryptography.hazmat.primitives import serialization
+        path = self.c("demo_env_file") or LIVE_DEFAULTS["live_env_file"]
+        live_root = os.path.realpath(LIVE_DIR)
+        if not os.path.realpath(path).startswith(live_root + os.sep):
+            raise RuntimeError("live env file must be inside the kalshi-live folder")
+        env = {}
+        with open(path) as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    k, v = line.split("=", 1)
+                    env[k.strip()] = v.strip().strip('"').strip("'")
+        kid = env.get("KALSHI_PROD_KEY_ID")
+        kp = env.get("KALSHI_PROD_KEY_PATH")
+        if not kid or not kp:
+            raise RuntimeError("live key id / key path not found in live env file")
+        if not os.path.isabs(kp):
+            kp = os.path.join(os.path.dirname(path), kp)
+        rp = os.path.realpath(kp)
+        if not rp.startswith(live_root + os.sep):
+            raise RuntimeError("refusing live key file outside the kalshi-live folder")
+        with open(rp, "rb") as fh:
+            pk = serialization.load_pem_private_key(fh.read(), None)
+        self.key_id, self._pk = kid, pk
+
+    def stop_reason(self):
+        """Blocks new live BUYS: LIVE.STOP, or any .STOP/.DISABLE in the BOSS folder."""
+        if os.path.exists(LIVE_STOP):
+            return "LIVE.STOP present"
+        return self.sell_stop_reason()
+
+    def sell_stop_reason(self):
+        """Blocks live SELLS too: only a general .STOP/.DISABLE in the BOSS folder (LIVE.STOP lets exits run)."""
+        for p in (os.path.join(BOSS_DIR, ".STOP"), os.path.join(BOSS_DIR, ".DISABLE"),
+                  os.path.join(BOSS_DIR, "data", ".STOP"), os.path.join(BOSS_DIR, "data", ".DISABLE")):
+            if os.path.exists(p):
+                return os.path.basename(p) + " present in BOSS folder"
+        return None
+
+    def cash(self):
+        if not self.balance:
+            return None
+        b = self.balance
+        return _f(b.get("balance_dollars"), _f(b.get("balance")) / 100)
+
+    def _cash_short(self, cost):
+        if self._pk is not None and time.time() - self.balance_t > 45:
+            try:
+                self.balance = self.request("GET", "/portfolio/balance")
+                self.balance_t = time.time()
+            except Exception:
+                pass
+        cash = self.cash()
+        if cash is None:
+            return "live balance unknown"
+        if cash + 1e-9 < cost:
+            return "not enough live cash ($%.2f < order cost $%.2f)" % (cash, cost)
+        return None
+
+    def snapshot_positions(self):
+        """Account positions BOSS did not open (startup). Returned as {ticker: position}; they are never traded."""
+        out = {}
+        p = self.request("GET", "/portfolio/positions", {"limit": 200})
+        for m in p.get("market_positions") or []:
+            pos = _f(m.get("position_fp", m.get("position")))
+            if abs(pos) > 1e-9:
+                out[m.get("ticker")] = pos
+        return out
+
+    def start(self):
+        super().start()
+        if self.enabled() and self._pk is not None:
+            try:
+                self.preexisting = self.snapshot_positions()
+                self.log("LIVE startup: %d pre-existing account position(s) found - ignored, BOSS only trades what it buys itself"
+                         % len(self.preexisting))
+            except Exception as e:
+                self.log("LIVE startup position snapshot failed: %s" % type(e).__name__)
+            self.log("LIVE limits: $%.2f per buy, $%.2f per window, %d orders per window, stop new buys at %+.2f realized today%s"
+                     % (_f(self.c("demo_min_order_usd")), _f(self.c("demo_max_usd_per_window")), int(self.c("demo_max_orders_per_window")),
+                        -abs(_f(self.c("demo_max_daily_loss_usd"))), " (DRY-RUN)" if self.dry_run else ""))
+
+    def state(self):
+        out = super().state()
+        try:
+            paused, pnl = self._daily_paused()
+            out.update({"real_money": True, "dry_run": self.dry_run, "live_stop_file": os.path.exists(LIVE_STOP),
+                        "limits": {"per_buy_usd": _f(self.c("demo_min_order_usd")), "per_window_usd": _f(self.c("demo_max_usd_per_window")),
+                                   "daily_loss_usd": abs(_f(self.c("demo_max_daily_loss_usd"))),
+                                   "orders_per_window": int(self.c("demo_max_orders_per_window"))},
+                        "loss_stop": {"hit": bool(paused), "pnl_today": round(pnl, 2), "limit": -abs(_f(self.c("demo_max_daily_loss_usd")))},
+                        "preexisting_positions": len(self.preexisting)})
+        except Exception as e:
+            out["detail2"] = type(e).__name__
         return out

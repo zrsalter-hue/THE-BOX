@@ -170,6 +170,14 @@ footer .lab{line-height:1.25}
   <div class="fc"><div class="lab">Demo P&amp;L today</div><div class="mono" id="dmPnl">—</div></div>
   <div class="fc" style="border-right:0;min-width:0"><div class="lab">Last demo order</div><div class="mono" id="dmLast" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div></div>
 </div>
+<div class="panel" id="liveBar" style="display:none;align-items:center;gap:0;padding:3px 6px;min-height:34px;font-size:12px;overflow:hidden;border:1.5px solid #19e07a;background:linear-gradient(90deg,rgba(25,224,122,.13),rgba(25,224,122,.03))">
+  <div class="fc"><div class="lab" style="color:#19e07a;font-weight:900;letter-spacing:.14em">KALSHI LIVE · REAL MONEY</div><div class="mono" id="lvStat" style="font-size:11.5px">—</div></div>
+  <div class="fc"><div class="lab">Live balance (cash)</div><div class="mono" id="lvBal">—</div></div>
+  <div class="fc"><div class="lab">Live P&amp;L today</div><div class="mono" id="lvPnl">—</div></div>
+  <div class="fc"><div class="lab">Loss stop</div><div class="mono" id="lvStop">—</div></div>
+  <div class="fc"><div class="lab">Open live position (BOSS)</div><div class="mono" id="lvPos">—</div></div>
+  <div class="fc" style="border-right:0;min-width:0"><div class="lab">Last live order</div><div class="mono" id="lvLast" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div></div>
+</div>
 </div>
 <div id="tip"></div>
 <script>
@@ -245,6 +253,7 @@ function dom(){
     oTip=q+" contract"+(q>1?"s":"")+" (max 3) · average entry "+avgc.toFixed(1)+"¢ · average entry fee "+(o.entry_fee*100).toFixed(2)+"¢/contract · mark = (bid − avg entry) × contracts, before exit fee";}
   setTxt("opos",oTxt,o?C.gold:C.dim);$("opos").title=oTip;
   demoPanel(D.demo);
+  livePanel(D.live);
   const ch=$("chips");ch.innerHTML="";
   (D.last5||[]).forEach(w=>{const d=document.createElement("div");d.className="chip "+(w.result==="YES"?"yes":"no");
     let t=w.result;if(w.trade_pnl!=null)t+=" "+(w.trade_pnl>=0?"+":"")+w.trade_pnl.toFixed(2);
@@ -445,6 +454,32 @@ function demoPanel(dm){try{
     setTxt("dmLast",tPhxS(o.ts)+" "+t,o.status==="filled"||o.status==="partial"?C.green:C.amber);$("dmLast").title=t+(o.order_id?" · order "+o.order_id:"");}
   DEMOFILL=dm.filled_events||[];}catch(e){}}
 let DEMOFILL=[];
+function livePanel(lv){try{
+  const bar=$("liveBar");if(!lv||!lv.enabled){bar.style.display="none";LIVEFILL=[];setNever(false);return;}
+  bar.style.display="flex";setNever(true);
+  const st=lv.status||"—";let lab=st.toUpperCase();if(lv.dry_run)lab+=" · DRY-RUN";
+  if(lv.stop)lab+=" · BUYS STOPPED ("+lv.stop+")";
+  setTxt("lvStat",lab,st==="connected"&&!lv.stop&&!(lv.loss_stop&&lv.loss_stop.hit)?C.green:C.amber);
+  const L=lv.limits||{};$("lvStat").title="host "+(lv.host||"")+" | $"+(L.per_buy_usd||0).toFixed(2)+"/buy · $"+(L.per_window_usd||0).toFixed(2)+"/window · "+(L.orders_per_window||0)+" orders/window · stop at -$"+(L.daily_loss_usd||0).toFixed(2)+"/day"+(lv.detail?" | "+lv.detail:"");
+  setTxt("lvBal",lv.balance==null?"—":"$"+Number(lv.balance).toFixed(2));
+  const pt=lv.pnl_today;setTxt("lvPnl",pt==null?"—":money(pt)+(lv.pnl_all!=null?"  (all "+money(lv.pnl_all)+")":""),pt>=0?C.green:C.red);
+  const ls=lv.loss_stop||{};
+  if(ls.hit)setTxt("lvStop","HIT · no new buys today ("+money(ls.pnl_today)+")",C.red);
+  else if(lv.live_stop_file)setTxt("lvStop","LIVE.STOP file · buys off",C.amber);
+  else setTxt("lvStop","OK · stops at "+money(ls.limit==null?-50:ls.limit),C.green);
+  const ps=lv.positions||[];
+  setTxt("lvPos",ps.length?ps.map(p=>{const a=p.avg*100;return p.count+" "+p.side+" @ avg "+a.toFixed(a%1?1:0)+"¢ ($"+Number(p.usd).toFixed(2)+")";}).join(" · "):"none",ps.length?C.gold:C.dim);
+  const o=lv.last_order;
+  if(!o)setTxt("lvLast","none yet",C.dim);else{const px=o.avg_price!=null?o.avg_price:o.limit_price;
+    const t=(o.action||"").toUpperCase()+" "+(o.kind||"")+" "+(o.side||"")+(o.req_count?" ×"+o.req_count:"")+(px!=null?" @ "+Math.round(px*100)+"¢":"")+(o.filled?" · filled "+o.filled+(px!=null?" ($"+(o.filled*px).toFixed(2)+")":""):"")+" · "+String(o.status||"").toUpperCase()+(o.note&&o.status!=="filled"&&o.status!=="partial"?" · "+o.note:"");
+    setTxt("lvLast",tPhxS(o.ts)+" "+t,o.status==="filled"||o.status==="partial"?C.green:C.amber);$("lvLast").title=t+(o.order_id?" · order "+o.order_id:"");}
+  LIVEFILL=lv.filled_events||[];}catch(e){}}
+let LIVEFILL=[];
+function setNever(on){const n=document.querySelector(".lab.never");if(!n)return;if(n.dataset.orig===undefined)n.dataset.orig=n.textContent;
+  if(on){if(n.textContent!=="PAPER MODEL · LIVE MIRROR ON (REAL MONEY)"){n.textContent="PAPER MODEL · LIVE MIRROR ON (REAL MONEY)";n.style.color="#19e07a";}}
+  else if(n.textContent!==n.dataset.orig){n.textContent=n.dataset.orig;n.style.color="";}}
+function liveFilledNear(e){const k=e.kind==="ENTRY"?"ENTRY":e.kind==="ADD"?"ADD":e.kind==="PAPER_EXIT"?"PAPER_EXIT":null;if(!k)return false;return LIVEFILL.some(f=>f.kind===k&&Math.abs(f.ts-e.ts)<20);}
+function drawLiveTag(x,cx,cy){x.save();x.fillStyle="#19e07a";x.strokeStyle="#fff";x.lineWidth=1;x.beginPath();x.arc(cx,cy,6.5,0,7);x.fill();x.stroke();x.fillStyle="#04210f";x.font="900 8px Inter,sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText("L",cx,cy+0.5);x.restore();}
 function demoFilledNear(e){const k=e.kind==="ENTRY"?"ENTRY":e.kind==="ADD"?"ADD":e.kind==="PAPER_EXIT"?"PAPER_EXIT":null;if(!k)return false;return DEMOFILL.some(f=>f.kind===k&&Math.abs(f.ts-e.ts)<20);}
 function drawDemoTag(x,cx,cy){x.save();x.fillStyle="#ff2bd6";x.strokeStyle="#fff";x.lineWidth=1;x.beginPath();x.arc(cx,cy,6.5,0,7);x.fill();x.stroke();x.fillStyle="#fff";x.font="900 8px Inter,sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText("D",cx,cy+0.5);x.restore();}
 function drawHero(t){
@@ -547,6 +582,7 @@ function drawHero(t){
       const c=tmCents(e.reason),pl=(String(e.reason||"").match(/P&L\s*([+\-−]?[\d.]+)\s*USD/)||[])[1];
       hits.push({x:mx,y:my,r:22,txt:tPhxS(e.ts)+" · PAPER EXIT "+(e.side||"")+(c!=null?" @ "+c+"¢":"")+(pl!=null?" · P&L "+pl+" USD":"")+(e.demo?" · DEMO":"")+"\n"+(e.reason||"")});}});
   TMEV.forEach(e=>{if(!e.demo&&demoFilledNear(e)){const ex=X(e.ts);const ey=e.price?Y(e.price):y1-8;drawDemoTag(x,clampM(ex,19)+15,clampM(ey,19,h)-15);}});
+  TMEV.forEach(e=>{if(!e.demo&&liveFilledNear(e)){const ex=X(e.ts);const ey=e.price?Y(e.price):y1-8;drawLiveTag(x,clampM(ex,19)-15,clampM(ey,19,h)-15);}});
   // reversal banner
   if(M.reversal){x.save();x.globalAlpha=0.6+0.4*Math.sin(t/180);x.fillStyle=C.amber;x.font="bold 13px Inter";x.textAlign="left";x.textBaseline="top";x.fillText("⚠ REVERSAL WARNING — "+(M.rev_detail||""),x0+8,y0+4);x.restore();}
   if(M.confirm){const cf=M.confirm,cst=M.cone_strength??0,lab=cf.label==="CONFIRMED STRONG"?"STRONG":cf.label==="CONFIRMED LIGHT"?"LIGHT":"UNCONFIRMED";
