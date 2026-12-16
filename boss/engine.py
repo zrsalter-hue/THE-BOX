@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import crosswarn as CWN  # strike-cross warning (shared with research/crosswarn/*.py)
 import confirm as CFM  # confirmed-move SHADOW model (shared with research/confirm/backtest.py)
 import demo_kalshi as DK  # Kalshi DEMO exchange mirror (fake money)
+import stallguard as SGM  # stall dumper + soft watchdog (Dec 15 2026)
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 LOGDIR = os.path.join(BASE, "logs")
@@ -2453,6 +2454,7 @@ def model_cycle(trigger="1s"):
            mk.get("yes_bid"), mk.get("yes_ask"), mk.get("no_bid"), mk.get("no_ask"),
            i["A"], i["B"], i["C"], i["D"], i["E"], i["F"], M["p_up"], M["lock"]["p_lock_yes"], "late" if M["late"] else "full",
            p_sh, (SH.get("inputs") or {}).get("D"), cfx.get("agree"), cfx.get("avail"), cfx.get("vol_factor")))
+        SG.tick(now)
     log_row(M, mk, now)
 
 
@@ -2469,6 +2471,7 @@ def model_runner():
             time.sleep(gap)
         MODEL_EV.clear()
         last = time.time()
+        SG.arm()  # C-level faulthandler timer: dumps every thread if this cycle does not return within arm_s
         try:
             model_cycle("price" if trig else "1s")
         except Exception as e:
@@ -3086,6 +3089,28 @@ DEMO = DK.DemoMirror(CFG, os.path.join(DATADIR, "boss.sqlite"), lambda m: log(m)
 LIVE = DK.LiveMirror(CFG, os.path.join(DATADIR, "boss.sqlite"), lambda m: log(m))
 
 
+def _sg_market_open():
+    with L:
+        mk = S["market"]
+    return bool(mk and mk.get("strike") and time.time() < mk["close"] - 1)
+
+
+def _sg_recover():
+    # In-process feed recovery: re-poll the market list and price on this (fresh) thread, then wake the model loop.
+    # Positions, mirrors and exits are untouched; the model loop keeps managing exits as soon as it ticks again.
+    for fn in (markets_once, price_once, book_once):
+        try:
+            fn()
+        except Exception as e:
+            log(f"stallguard: recover {fn.__name__}: {e!r}")
+    MODEL_EV.set()
+
+
+SG = SGM.StallGuard(os.path.join(BASE, "logs", "stall_dumps.log"), log=lambda m: log(m),
+                    soft_s=float(CFG.get("stall_soft_s", 12)), arm_s=float(CFG.get("stall_dump_s", 10)),
+                    recover=_sg_recover, market_open=_sg_market_open)
+
+
 def main():
     srv = ThreadingHTTPServer((CFG["host"], CFG["port"]), H)  # fails fast if port is taken
     srv.daemon_threads = True
@@ -3127,6 +3152,8 @@ def main():
     threading.Thread(target=model_runner, name="model", daemon=True).start()
     threading.Thread(target=backfill_scores, name="backfill", daemon=True).start()
     threading.Thread(target=srv.serve_forever, name="http", daemon=True).start()
+    SG.tick()
+    SG.start()
     while True:  # watchdog: exit so run.sh restarts us if the model loop hangs
         time.sleep(15)
         with L:
