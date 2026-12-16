@@ -78,5 +78,6 @@
   "live_min_order_usd": 2.0,
   "live_max_usd_per_window": 8.0,
   "live_max_daily_loss_usd": 50.0,
-  "live_max_orders_per_window": 8
+  "live_max_orders_per_window": 8,
+  "min_entry_price": 0.65
 }

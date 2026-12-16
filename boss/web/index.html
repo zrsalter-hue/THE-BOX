@@ -460,7 +460,7 @@ function livePanel(lv){try{
   const st=lv.status||"—";let lab=st.toUpperCase();if(lv.dry_run)lab+=" · DRY-RUN";
   if(lv.stop)lab+=" · BUYS STOPPED ("+lv.stop+")";
   setTxt("lvStat",lab,st==="connected"&&!lv.stop&&!(lv.loss_stop&&lv.loss_stop.hit)?C.green:C.amber);
-  const L=lv.limits||{};$("lvStat").title="host "+(lv.host||"")+" | $"+(L.per_buy_usd||0).toFixed(2)+"/buy · $"+(L.per_window_usd||0).toFixed(2)+"/window · "+(L.orders_per_window||0)+" orders/window · stop at -$"+(L.daily_loss_usd||0).toFixed(2)+"/day"+(lv.detail?" | "+lv.detail:"");
+  const L=lv.limits||{};$("lvStat").title="host "+(lv.host||"")+" | $"+(L.per_buy_usd||0).toFixed(2)+"/buy · $"+(L.per_window_usd||0).toFixed(2)+"/window · "+(L.orders_per_window||0)+" orders/window · stop at -$"+(L.daily_loss_usd||0).toFixed(2)+"/day"+(lv.detail?" | "+lv.detail:"");if(D.min_entry_price)$("lvStat").title+=" | buy floor "+Math.round(D.min_entry_price*100)+"c";
   setTxt("lvBal",lv.balance==null?"—":"$"+Number(lv.balance).toFixed(2));
   const pt=lv.pnl_today;setTxt("lvPnl",pt==null?"—":money(pt)+(lv.pnl_all!=null?"  (all "+money(lv.pnl_all)+")":""),pt>=0?C.green:C.red);
   const ls=lv.loss_stop||{};
