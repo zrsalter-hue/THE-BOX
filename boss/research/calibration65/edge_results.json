@@ -1,0 +1,912 @@
+{
+ "('orig>=65', 'ACTUAL as traded', 0)": {
+  "n": 220,
+  "win": 55.0,
+  "settle_win": 75.9,
+  "pnl": 5.89,
+  "avg": 0.027,
+  "mdd": 5.92,
+  "windows": 191
+ },
+ "('orig>=65', 'ACTUAL as traded', 3)": {
+  "n": 183,
+  "win": 50.3,
+  "settle_win": 73.8,
+  "pnl": 1.52,
+  "avg": 0.008,
+  "mdd": 6.48,
+  "windows": 163
+ },
+ "('orig>=65', 'ACTUAL as traded', 5)": {
+  "n": 104,
+  "win": 55.8,
+  "settle_win": 79.8,
+  "pnl": 7.11,
+  "avg": 0.068,
+  "mdd": 1.44,
+  "windows": 101
+ },
+ "('orig>=65', 'ACTUAL as traded', 8)": {
+  "n": 71,
+  "win": 60.6,
+  "settle_win": 77.5,
+  "pnl": 5.55,
+  "avg": 0.078,
+  "mdd": 1.33,
+  "windows": 71
+ },
+ "('orig>=65', 'ACTUAL as traded', 10)": {
+  "n": 55,
+  "win": 61.8,
+  "settle_win": 78.2,
+  "pnl": 4.39,
+  "avg": 0.08,
+  "mdd": 1.34,
+  "windows": 55
+ },
+ "('orig>=65', 'ACTUAL as traded', 12)": {
+  "n": 43,
+  "win": 55.8,
+  "settle_win": 76.7,
+  "pnl": 1.74,
+  "avg": 0.04,
+  "mdd": 1.91,
+  "windows": 43
+ },
+ "('orig>=65', 'ACTUAL as traded', 15)": {
+  "n": 23,
+  "win": 69.6,
+  "settle_win": 82.6,
+  "pnl": 2.74,
+  "avg": 0.119,
+  "mdd": 0.21,
+  "windows": 23
+ },
+ "('orig>=65', 'HELD to settlement (whole position)', 0)": {
+  "n": 220,
+  "win": 75.9,
+  "settle_win": 75.9,
+  "pnl": 2.26,
+  "avg": 0.01,
+  "mdd": 8.64,
+  "windows": 191
+ },
+ "('orig>=65', 'HELD to settlement (whole position)', 3)": {
+  "n": 183,
+  "win": 73.8,
+  "settle_win": 73.8,
+  "pnl": -0.01,
+  "avg": -0.0,
+  "mdd": 10.85,
+  "windows": 163
+ },
+ "('orig>=65', 'HELD to settlement (whole position)', 5)": {
+  "n": 104,
+  "win": 79.8,
+  "settle_win": 79.8,
+  "pnl": 8.99,
+  "avg": 0.086,
+  "mdd": 2.6,
+  "windows": 101
+ },
+ "('orig>=65', 'HELD to settlement (whole position)', 8)": {
+  "n": 71,
+  "win": 77.5,
+  "settle_win": 77.5,
+  "pnl": 4.4,
+  "avg": 0.062,
+  "mdd": 3.08,
+  "windows": 71
+ },
+ "('orig>=65', 'HELD to settlement (whole position)', 10)": {
+  "n": 55,
+  "win": 78.2,
+  "settle_win": 78.2,
+  "pnl": 3.47,
+  "avg": 0.063,
+  "mdd": 2.26,
+  "windows": 55
+ },
+ "('orig>=65', 'HELD to settlement (whole position)', 12)": {
+  "n": 43,
+  "win": 76.7,
+  "settle_win": 76.7,
+  "pnl": 1.76,
+  "avg": 0.041,
+  "mdd": 2.83,
+  "windows": 43
+ },
+ "('orig>=65', 'HELD to settlement (whole position)', 15)": {
+  "n": 23,
+  "win": 82.6,
+  "settle_win": 82.6,
+  "pnl": 3.01,
+  "avg": 0.131,
+  "mdd": 1.04,
+  "windows": 23
+ },
+ "('orig>=65', 'HELD, original 1 contract only', 0)": {
+  "n": 220,
+  "win": 75.9,
+  "settle_win": 75.9,
+  "pnl": 0.19,
+  "avg": 0.001,
+  "mdd": 8.37,
+  "windows": 191
+ },
+ "('orig>=65', 'HELD, original 1 contract only', 3)": {
+  "n": 183,
+  "win": 73.8,
+  "settle_win": 73.8,
+  "pnl": 0.16,
+  "avg": 0.001,
+  "mdd": 8.7,
+  "windows": 163
+ },
+ "('orig>=65', 'HELD, original 1 contract only', 5)": {
+  "n": 104,
+  "win": 79.8,
+  "settle_win": 79.8,
+  "pnl": 6.51,
+  "avg": 0.063,
+  "mdd": 2.29,
+  "windows": 101
+ },
+ "('orig>=65', 'HELD, original 1 contract only', 8)": {
+  "n": 71,
+  "win": 77.5,
+  "settle_win": 77.5,
+  "pnl": 3.54,
+  "avg": 0.05,
+  "mdd": 2.34,
+  "windows": 71
+ },
+ "('orig>=65', 'HELD, original 1 contract only', 10)": {
+  "n": 55,
+  "win": 78.2,
+  "settle_win": 78.2,
+  "pnl": 3.32,
+  "avg": 0.06,
+  "mdd": 1.92,
+  "windows": 55
+ },
+ "('orig>=65', 'HELD, original 1 contract only', 12)": {
+  "n": 43,
+  "win": 76.7,
+  "settle_win": 76.7,
+  "pnl": 2.28,
+  "avg": 0.053,
+  "mdd": 2.05,
+  "windows": 43
+ },
+ "('orig>=65', 'HELD, original 1 contract only', 15)": {
+  "n": 23,
+  "win": 82.6,
+  "settle_win": 82.6,
+  "pnl": 2.9,
+  "avg": 0.126,
+  "mdd": 1.05,
+  "windows": 23
+ },
+ "('orig>=65', 'split', 'actual')": {
+  "train": {
+   "0": {
+    "n": 132,
+    "win": 53.8,
+    "settle_win": 78.0,
+    "pnl": 2.17,
+    "avg": 0.016,
+    "mdd": 5.92,
+    "windows": 123
+   },
+   "3": {
+    "n": 121,
+    "win": 51.2,
+    "settle_win": 76.0,
+    "pnl": 1.07,
+    "avg": 0.009,
+    "mdd": 6.48,
+    "windows": 114
+   },
+   "5": {
+    "n": 82,
+    "win": 58.5,
+    "settle_win": 81.7,
+    "pnl": 7.22,
+    "avg": 0.088,
+    "mdd": 1.44,
+    "windows": 81
+   },
+   "8": {
+    "n": 62,
+    "win": 59.7,
+    "settle_win": 79.0,
+    "pnl": 4.3,
+    "avg": 0.069,
+    "mdd": 1.33,
+    "windows": 62
+   },
+   "10": {
+    "n": 48,
+    "win": 60.4,
+    "settle_win": 79.2,
+    "pnl": 3.49,
+    "avg": 0.073,
+    "mdd": 1.34,
+    "windows": 48
+   },
+   "12": {
+    "n": 39,
+    "win": 56.4,
+    "settle_win": 79.5,
+    "pnl": 1.9,
+    "avg": 0.049,
+    "mdd": 1.73,
+    "windows": 39
+   },
+   "15": {
+    "n": 22,
+    "win": 68.2,
+    "settle_win": 81.8,
+    "pnl": 2.54,
+    "avg": 0.115,
+    "mdd": 0.21,
+    "windows": 22
+   }
+  },
+  "test": {
+   "0": {
+    "n": 88,
+    "win": 56.8,
+    "settle_win": 72.7,
+    "pnl": 3.72,
+    "avg": 0.042,
+    "mdd": 3.65,
+    "windows": 69
+   },
+   "3": {
+    "n": 62,
+    "win": 48.4,
+    "settle_win": 69.4,
+    "pnl": 0.45,
+    "avg": 0.007,
+    "mdd": 2.6,
+    "windows": 50
+   },
+   "5": {
+    "n": 22,
+    "win": 45.5,
+    "settle_win": 72.7,
+    "pnl": -0.11,
+    "avg": -0.005,
+    "mdd": 1.06,
+    "windows": 20
+   },
+   "8": {
+    "n": 9,
+    "win": 66.7,
+    "settle_win": 66.7,
+    "pnl": 1.25,
+    "avg": 0.139,
+    "mdd": 0.68,
+    "windows": 9
+   },
+   "10": {
+    "n": 7,
+    "win": 71.4,
+    "settle_win": 71.4,
+    "pnl": 0.9,
+    "avg": 0.128,
+    "mdd": 0.68,
+    "windows": 7
+   },
+   "12": {
+    "n": 4,
+    "win": 50.0,
+    "settle_win": 50.0,
+    "pnl": -0.17,
+    "avg": -0.042,
+    "mdd": 0.97,
+    "windows": 4
+   },
+   "15": {
+    "n": 1,
+    "win": 100.0,
+    "settle_win": 100.0,
+    "pnl": 0.21,
+    "avg": 0.208,
+    "mdd": 0.0,
+    "windows": 1
+   }
+  },
+  "best_train": 5
+ },
+ "('orig>=65', 'split', 'held')": {
+  "train": {
+   "0": {
+    "n": 132,
+    "win": 78.0,
+    "settle_win": 78.0,
+    "pnl": 4.3,
+    "avg": 0.033,
+    "mdd": 8.64,
+    "windows": 123
+   },
+   "3": {
+    "n": 121,
+    "win": 76.0,
+    "settle_win": 76.0,
+    "pnl": 2.49,
+    "avg": 0.021,
+    "mdd": 8.71,
+    "windows": 114
+   },
+   "5": {
+    "n": 82,
+    "win": 81.7,
+    "settle_win": 81.7,
+    "pnl": 9.07,
+    "avg": 0.111,
+    "mdd": 1.92,
+    "windows": 81
+   },
+   "8": {
+    "n": 62,
+    "win": 79.0,
+    "settle_win": 79.0,
+    "pnl": 4.89,
+    "avg": 0.079,
+    "mdd": 2.18,
+    "windows": 62
+   },
+   "10": {
+    "n": 48,
+    "win": 79.2,
+    "settle_win": 79.2,
+    "pnl": 3.81,
+    "avg": 0.079,
+    "mdd": 1.87,
+    "windows": 48
+   },
+   "12": {
+    "n": 39,
+    "win": 79.5,
+    "settle_win": 79.5,
+    "pnl": 3.16,
+    "avg": 0.081,
+    "mdd": 1.87,
+    "windows": 39
+   },
+   "15": {
+    "n": 22,
+    "win": 81.8,
+    "settle_win": 81.8,
+    "pnl": 2.8,
+    "avg": 0.127,
+    "mdd": 1.04,
+    "windows": 22
+   }
+  },
+  "test": {
+   "0": {
+    "n": 88,
+    "win": 72.7,
+    "settle_win": 72.7,
+    "pnl": -2.04,
+    "avg": -0.023,
+    "mdd": 5.3,
+    "windows": 69
+   },
+   "3": {
+    "n": 62,
+    "win": 69.4,
+    "settle_win": 69.4,
+    "pnl": -2.5,
+    "avg": -0.04,
+    "mdd": 5.13,
+    "windows": 50
+   },
+   "5": {
+    "n": 22,
+    "win": 72.7,
+    "settle_win": 72.7,
+    "pnl": -0.08,
+    "avg": -0.004,
+    "mdd": 2.6,
+    "windows": 20
+   },
+   "8": {
+    "n": 9,
+    "win": 66.7,
+    "settle_win": 66.7,
+    "pnl": -0.48,
+    "avg": -0.054,
+    "mdd": 1.92,
+    "windows": 9
+   },
+   "10": {
+    "n": 7,
+    "win": 71.4,
+    "settle_win": 71.4,
+    "pnl": -0.35,
+    "avg": -0.049,
+    "mdd": 1.92,
+    "windows": 7
+   },
+   "12": {
+    "n": 4,
+    "win": 50.0,
+    "settle_win": 50.0,
+    "pnl": -1.41,
+    "avg": -0.352,
+    "mdd": 2.21,
+    "windows": 4
+   },
+   "15": {
+    "n": 1,
+    "win": 100.0,
+    "settle_win": 100.0,
+    "pnl": 0.21,
+    "avg": 0.208,
+    "mdd": 0.0,
+    "windows": 1
+   }
+  },
+  "best_train": 5
+ },
+ "('avg>=65', 'ACTUAL as traded', 0)": {
+  "n": 314,
+  "win": 60.8,
+  "settle_win": 79.6,
+  "pnl": 42.3,
+  "avg": 0.135,
+  "mdd": 2.88,
+  "windows": 258
+ },
+ "('avg>=65', 'ACTUAL as traded', 3)": {
+  "n": 277,
+  "win": 58.5,
+  "settle_win": 78.7,
+  "pnl": 37.93,
+  "avg": 0.137,
+  "mdd": 3.3,
+  "windows": 233
+ },
+ "('avg>=65', 'ACTUAL as traded', 5)": {
+  "n": 151,
+  "win": 62.9,
+  "settle_win": 81.5,
+  "pnl": 28.15,
+  "avg": 0.186,
+  "mdd": 2.06,
+  "windows": 142
+ },
+ "('avg>=65', 'ACTUAL as traded', 8)": {
+  "n": 91,
+  "win": 65.9,
+  "settle_win": 79.1,
+  "pnl": 17.2,
+  "avg": 0.189,
+  "mdd": 1.33,
+  "windows": 90
+ },
+ "('avg>=65', 'ACTUAL as traded', 10)": {
+  "n": 67,
+  "win": 64.2,
+  "settle_win": 77.6,
+  "pnl": 9.81,
+  "avg": 0.146,
+  "mdd": 1.34,
+  "windows": 67
+ },
+ "('avg>=65', 'ACTUAL as traded', 12)": {
+  "n": 50,
+  "win": 60.0,
+  "settle_win": 78.0,
+  "pnl": 6.28,
+  "avg": 0.126,
+  "mdd": 1.73,
+  "windows": 50
+ },
+ "('avg>=65', 'ACTUAL as traded', 15)": {
+  "n": 23,
+  "win": 69.6,
+  "settle_win": 82.6,
+  "pnl": 2.74,
+  "avg": 0.119,
+  "mdd": 0.21,
+  "windows": 23
+ },
+ "('avg>=65', 'HELD to settlement (whole position)', 0)": {
+  "n": 314,
+  "win": 79.6,
+  "settle_win": 79.6,
+  "pnl": 42.42,
+  "avg": 0.135,
+  "mdd": 6.04,
+  "windows": 258
+ },
+ "('avg>=65', 'HELD to settlement (whole position)', 3)": {
+  "n": 277,
+  "win": 78.7,
+  "settle_win": 78.7,
+  "pnl": 40.16,
+  "avg": 0.145,
+  "mdd": 6.11,
+  "windows": 233
+ },
+ "('avg>=65', 'HELD to settlement (whole position)', 5)": {
+  "n": 151,
+  "win": 81.5,
+  "settle_win": 81.5,
+  "pnl": 25.35,
+  "avg": 0.168,
+  "mdd": 3.97,
+  "windows": 142
+ },
+ "('avg>=65', 'HELD to settlement (whole position)', 8)": {
+  "n": 91,
+  "win": 79.1,
+  "settle_win": 79.1,
+  "pnl": 11.72,
+  "avg": 0.129,
+  "mdd": 3.76,
+  "windows": 90
+ },
+ "('avg>=65', 'HELD to settlement (whole position)', 10)": {
+  "n": 67,
+  "win": 77.6,
+  "settle_win": 77.6,
+  "pnl": 4.56,
+  "avg": 0.068,
+  "mdd": 4.95,
+  "windows": 67
+ },
+ "('avg>=65', 'HELD to settlement (whole position)', 12)": {
+  "n": 50,
+  "win": 78.0,
+  "settle_win": 78.0,
+  "pnl": 4.34,
+  "avg": 0.087,
+  "mdd": 4.32,
+  "windows": 50
+ },
+ "('avg>=65', 'HELD to settlement (whole position)', 15)": {
+  "n": 23,
+  "win": 82.6,
+  "settle_win": 82.6,
+  "pnl": 3.01,
+  "avg": 0.131,
+  "mdd": 1.04,
+  "windows": 23
+ },
+ "('avg>=65', 'HELD, original 1 contract only', 0)": {
+  "n": 314,
+  "win": 79.6,
+  "settle_win": 79.6,
+  "pnl": 30.46,
+  "avg": 0.097,
+  "mdd": 2.06,
+  "windows": 258
+ },
+ "('avg>=65', 'HELD, original 1 contract only', 3)": {
+  "n": 277,
+  "win": 78.7,
+  "settle_win": 78.7,
+  "pnl": 30.43,
+  "avg": 0.11,
+  "mdd": 2.11,
+  "windows": 233
+ },
+ "('avg>=65', 'HELD, original 1 contract only', 5)": {
+  "n": 151,
+  "win": 81.5,
+  "settle_win": 81.5,
+  "pnl": 20.5,
+  "avg": 0.136,
+  "mdd": 1.67,
+  "windows": 142
+ },
+ "('avg>=65', 'HELD, original 1 contract only', 8)": {
+  "n": 91,
+  "win": 79.1,
+  "settle_win": 79.1,
+  "pnl": 9.62,
+  "avg": 0.106,
+  "mdd": 2.13,
+  "windows": 90
+ },
+ "('avg>=65', 'HELD, original 1 contract only', 10)": {
+  "n": 67,
+  "win": 77.6,
+  "settle_win": 77.6,
+  "pnl": 5.88,
+  "avg": 0.088,
+  "mdd": 1.92,
+  "windows": 67
+ },
+ "('avg>=65', 'HELD, original 1 contract only', 12)": {
+  "n": 50,
+  "win": 78.0,
+  "settle_win": 78.0,
+  "pnl": 4.4,
+  "avg": 0.088,
+  "mdd": 2.01,
+  "windows": 50
+ },
+ "('avg>=65', 'HELD, original 1 contract only', 15)": {
+  "n": 23,
+  "win": 82.6,
+  "settle_win": 82.6,
+  "pnl": 2.9,
+  "avg": 0.126,
+  "mdd": 1.05,
+  "windows": 23
+ },
+ "('avg>=65', 'split', 'actual')": {
+  "train": {
+   "0": {
+    "n": 188,
+    "win": 58.5,
+    "settle_win": 79.3,
+    "pnl": 21.42,
+    "avg": 0.114,
+    "mdd": 2.59,
+    "windows": 161
+   },
+   "3": {
+    "n": 174,
+    "win": 56.9,
+    "settle_win": 78.2,
+    "pnl": 20.1,
+    "avg": 0.116,
+    "mdd": 3.09,
+    "windows": 149
+   },
+   "5": {
+    "n": 111,
+    "win": 61.3,
+    "settle_win": 82.0,
+    "pnl": 17.93,
+    "avg": 0.162,
+    "mdd": 1.44,
+    "windows": 105
+   },
+   "8": {
+    "n": 75,
+    "win": 65.3,
+    "settle_win": 81.3,
+    "pnl": 13.08,
+    "avg": 0.174,
+    "mdd": 1.33,
+    "windows": 74
+   },
+   "10": {
+    "n": 53,
+    "win": 64.2,
+    "settle_win": 81.1,
+    "pnl": 6.88,
+    "avg": 0.13,
+    "mdd": 1.34,
+    "windows": 53
+   },
+   "12": {
+    "n": 42,
+    "win": 59.5,
+    "settle_win": 81.0,
+    "pnl": 3.85,
+    "avg": 0.092,
+    "mdd": 1.73,
+    "windows": 42
+   },
+   "15": {
+    "n": 22,
+    "win": 68.2,
+    "settle_win": 81.8,
+    "pnl": 2.54,
+    "avg": 0.115,
+    "mdd": 0.21,
+    "windows": 22
+   }
+  },
+  "test": {
+   "0": {
+    "n": 126,
+    "win": 64.3,
+    "settle_win": 80.2,
+    "pnl": 20.89,
+    "avg": 0.166,
+    "mdd": 2.88,
+    "windows": 98
+   },
+   "3": {
+    "n": 103,
+    "win": 61.2,
+    "settle_win": 79.6,
+    "pnl": 17.83,
+    "avg": 0.173,
+    "mdd": 3.3,
+    "windows": 85
+   },
+   "5": {
+    "n": 40,
+    "win": 67.5,
+    "settle_win": 80.0,
+    "pnl": 10.22,
+    "avg": 0.255,
+    "mdd": 1.66,
+    "windows": 37
+   },
+   "8": {
+    "n": 16,
+    "win": 68.8,
+    "settle_win": 68.8,
+    "pnl": 4.12,
+    "avg": 0.258,
+    "mdd": 1.24,
+    "windows": 16
+   },
+   "10": {
+    "n": 14,
+    "win": 64.3,
+    "settle_win": 64.3,
+    "pnl": 2.93,
+    "avg": 0.209,
+    "mdd": 1.24,
+    "windows": 14
+   },
+   "12": {
+    "n": 8,
+    "win": 62.5,
+    "settle_win": 62.5,
+    "pnl": 2.43,
+    "avg": 0.304,
+    "mdd": 1.12,
+    "windows": 8
+   },
+   "15": {
+    "n": 1,
+    "win": 100.0,
+    "settle_win": 100.0,
+    "pnl": 0.21,
+    "avg": 0.208,
+    "mdd": 0.0,
+    "windows": 1
+   }
+  },
+  "best_train": 0
+ },
+ "('avg>=65', 'split', 'held')": {
+  "train": {
+   "0": {
+    "n": 188,
+    "win": 79.3,
+    "settle_win": 79.3,
+    "pnl": 21.71,
+    "avg": 0.115,
+    "mdd": 6.04,
+    "windows": 161
+   },
+   "3": {
+    "n": 174,
+    "win": 78.2,
+    "settle_win": 78.2,
+    "pnl": 20.26,
+    "avg": 0.116,
+    "mdd": 6.11,
+    "windows": 149
+   },
+   "5": {
+    "n": 111,
+    "win": 82.0,
+    "settle_win": 82.0,
+    "pnl": 18.17,
+    "avg": 0.164,
+    "mdd": 3.63,
+    "windows": 105
+   },
+   "8": {
+    "n": 75,
+    "win": 81.3,
+    "settle_win": 81.3,
+    "pnl": 13.17,
+    "avg": 0.176,
+    "mdd": 2.08,
+    "windows": 74
+   },
+   "10": {
+    "n": 53,
+    "win": 81.1,
+    "settle_win": 81.1,
+    "pnl": 7.2,
+    "avg": 0.136,
+    "mdd": 1.87,
+    "windows": 53
+   },
+   "12": {
+    "n": 42,
+    "win": 81.0,
+    "settle_win": 81.0,
+    "pnl": 5.11,
+    "avg": 0.122,
+    "mdd": 1.87,
+    "windows": 42
+   },
+   "15": {
+    "n": 22,
+    "win": 81.8,
+    "settle_win": 81.8,
+    "pnl": 2.8,
+    "avg": 0.127,
+    "mdd": 1.04,
+    "windows": 22
+   }
+  },
+  "test": {
+   "0": {
+    "n": 126,
+    "win": 80.2,
+    "settle_win": 80.2,
+    "pnl": 20.7,
+    "avg": 0.164,
+    "mdd": 4.63,
+    "windows": 98
+   },
+   "3": {
+    "n": 103,
+    "win": 79.6,
+    "settle_win": 79.6,
+    "pnl": 19.9,
+    "avg": 0.193,
+    "mdd": 4.63,
+    "windows": 85
+   },
+   "5": {
+    "n": 40,
+    "win": 80.0,
+    "settle_win": 80.0,
+    "pnl": 7.18,
+    "avg": 0.18,
+    "mdd": 3.61,
+    "windows": 37
+   },
+   "8": {
+    "n": 16,
+    "win": 68.8,
+    "settle_win": 68.8,
+    "pnl": -1.46,
+    "avg": -0.091,
+    "mdd": 3.76,
+    "windows": 16
+   },
+   "10": {
+    "n": 14,
+    "win": 64.3,
+    "settle_win": 64.3,
+    "pnl": -2.65,
+    "avg": -0.189,
+    "mdd": 4.95,
+    "windows": 14
+   },
+   "12": {
+    "n": 8,
+    "win": 62.5,
+    "settle_win": 62.5,
+    "pnl": -0.78,
+    "avg": -0.097,
+    "mdd": 4.32,
+    "windows": 8
+   },
+   "15": {
+    "n": 1,
+    "win": 100.0,
+    "settle_win": 100.0,
+    "pnl": 0.21,
+    "avg": 0.208,
+    "mdd": 0.0,
+    "windows": 1
+   }
+  },
+  "best_train": 0
+ }
+}

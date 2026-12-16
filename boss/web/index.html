@@ -93,6 +93,8 @@ footer .lab{line-height:1.25}
 .chip{font-size:10px;font-weight:700;padding:3px 5px;border-radius:999px;border:1px solid;white-space:nowrap}
 .chip.yes{color:var(--green);border-color:rgba(31,242,140,.6);background:rgba(31,242,140,.1);box-shadow:0 0 10px rgba(31,242,140,.25)}
 .chip.no{color:var(--red);border-color:rgba(255,59,92,.6);background:rgba(255,59,92,.1);box-shadow:0 0 10px rgba(255,59,92,.25)}
+.nitro{display:inline-block;font-weight:900;letter-spacing:.08em;color:#1a0b00;background:linear-gradient(90deg,#ff7a00,#ffb02e);border:1px solid #ffd08a;border-radius:5px;padding:0 4px;margin-left:4px;text-shadow:none;box-shadow:0 0 8px rgba(255,122,0,.85),0 0 18px rgba(255,150,30,.45)}
+.chip .nitro{font-size:9px;margin-left:3px;padding:0 3px}
 .pos{color:var(--green)}.neg{color:var(--red)}
 #tip{position:fixed;pointer-events:none;z-index:9;background:rgba(5,8,20,.95);border:1px solid var(--gold);color:var(--txt);font-size:12px;padding:6px 9px;border-radius:8px;max-width:340px;display:none;box-shadow:0 0 16px rgba(255,210,63,.3)}
 #nomk{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;z-index:3}
@@ -252,12 +254,14 @@ function dom(){
     if(bidc!=null&&o.ticker===s.ticker){const mk_=(bidc-o.entry_price)*q;oTxt+=" · mark "+(mk_>=0?"+":"−")+"$"+Math.abs(mk_).toFixed(2);}
     oTip=q+" contract"+(q>1?"s":"")+" (max 3) · average entry "+avgc.toFixed(1)+"¢ · average entry fee "+(o.entry_fee*100).toFixed(2)+"¢/contract · mark = (bid − avg entry) × contracts, before exit fee";}
   setTxt("opos",oTxt,o?C.gold:C.dim);$("opos").title=oTip;
+  if(o&&o.nitro){const nt=document.createElement("span");nt.className="nitro";nt.textContent="🔥 NITRO";nt.title="NITRO: NO, 65–85¢, ≤10 min left, edge ≥ 8 (label only)";$("opos").appendChild(nt);}
   demoPanel(D.demo);
   livePanel(D.live);
   const ch=$("chips");ch.innerHTML="";
   (D.last5||[]).forEach(w=>{const d=document.createElement("div");d.className="chip "+(w.result==="YES"?"yes":"no");
     let t=w.result;if(w.trade_pnl!=null)t+=" "+(w.trade_pnl>=0?"+":"")+w.trade_pnl.toFixed(2);
-    d.textContent=t;d.title=w.close_phx+" MST · "+w.ticker+" settled "+w.result+" @ "+w.settle_price+(w.last_call?" · last call "+w.last_call:"");ch.appendChild(d);});
+    d.textContent=t;if(w.nitro){const nt=document.createElement("span");nt.className="nitro";nt.textContent="🔥 NITRO"+(w.nitro>1?" ×"+w.nitro:"");d.appendChild(nt);}
+    d.title=w.close_phx+" MST · "+w.ticker+" settled "+w.result+" @ "+w.settle_price+(w.last_call?" · last call "+w.last_call:"")+(w.nitro?" · NITRO ×"+w.nitro:"");ch.appendChild(d);});
   if(!ch.children.length){const d=document.createElement("div");d.className="lab";d.textContent="no settled windows yet";ch.appendChild(d);}
   setTxt("upd",s.updated_at_phoenix||"—");
   const nm=s.status!=="LIVE";$("nomk").style.display=nm?"flex":"none";setTxt("nomkTxt",s.note||"Waiting for Kalshi to list the next window");

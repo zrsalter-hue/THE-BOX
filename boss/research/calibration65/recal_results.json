@@ -1,0 +1,182 @@
+{
+ "('TEST all', 'raw model')": [
+  0.2329,
+  0.611
+ ],
+ "('TEST all', 'market mid')": [
+  0.2362,
+  0.55
+ ],
+ "('TEST all', 'orig ask')": [
+  0.2348,
+  0.55
+ ],
+ "('TEST all', 'isotonic(p)')": [
+  0.2421,
+  0.554
+ ],
+ "('TEST all', 'p')": [
+  0.2345,
+  0.567
+ ],
+ "('TEST all', 'mkt')": [
+  0.232,
+  0.582
+ ],
+ "('TEST all', 'p+mkt')": [
+  0.234,
+  0.569
+ ],
+ "('TEST all', 'p+mkt+time+side')": [
+  0.2325,
+  0.584
+ ],
+ "('TEST all', 'mkt+time+side')": [
+  0.2305,
+  0.597
+ ],
+ "('TEST orig>=65', 'raw model')": [
+  0.1943,
+  0.804
+ ],
+ "('TEST orig>=65', 'market mid')": [
+  0.1888,
+  0.757
+ ],
+ "('TEST orig>=65', 'orig ask')": [
+  0.1894,
+  0.758
+ ],
+ "('TEST orig>=65', 'isotonic(p)')": [
+  0.1939,
+  0.767
+ ],
+ "('TEST orig>=65', 'p')": [
+  0.1911,
+  0.743
+ ],
+ "('TEST orig>=65', 'mkt')": [
+  0.1883,
+  0.766
+ ],
+ "('TEST orig>=65', 'p+mkt')": [
+  0.1902,
+  0.755
+ ],
+ "('TEST orig>=65', 'p+mkt+time+side')": [
+  0.1912,
+  0.755
+ ],
+ "('TEST orig>=65', 'mkt+time+side')": [
+  0.1913,
+  0.765
+ ],
+ "('TEST orig>=65 YES', 'raw model')": [
+  0.1506,
+  0.824
+ ],
+ "('TEST orig>=65 YES', 'market mid')": [
+  0.1532,
+  0.782
+ ],
+ "('TEST orig>=65 YES', 'orig ask')": [
+  0.1549,
+  0.78
+ ],
+ "('TEST orig>=65 YES', 'isotonic(p)')": [
+  0.152,
+  0.781
+ ],
+ "('TEST orig>=65 YES', 'p')": [
+  0.1516,
+  0.766
+ ],
+ "('TEST orig>=65 YES', 'mkt')": [
+  0.1527,
+  0.789
+ ],
+ "('TEST orig>=65 YES', 'p+mkt')": [
+  0.1507,
+  0.779
+ ],
+ "('TEST orig>=65 YES', 'p+mkt+time+side')": [
+  0.1525,
+  0.741
+ ],
+ "('TEST orig>=65 YES', 'mkt+time+side')": [
+  0.1549,
+  0.747
+ ],
+ "('TEST orig>=65 NO', 'raw model')": [
+  0.2396,
+  0.783
+ ],
+ "('TEST orig>=65 NO', 'market mid')": [
+  0.2257,
+  0.731
+ ],
+ "('TEST orig>=65 NO', 'orig ask')": [
+  0.2251,
+  0.735
+ ],
+ "('TEST orig>=65 NO', 'isotonic(p)')": [
+  0.2374,
+  0.753
+ ],
+ "('TEST orig>=65 NO', 'p')": [
+  0.2319,
+  0.719
+ ],
+ "('TEST orig>=65 NO', 'mkt')": [
+  0.2251,
+  0.743
+ ],
+ "('TEST orig>=65 NO', 'p+mkt')": [
+  0.231,
+  0.73
+ ],
+ "('TEST orig>=65 NO', 'p+mkt+time+side')": [
+  0.2313,
+  0.769
+ ],
+ "('TEST orig>=65 NO', 'mkt+time+side')": [
+  0.2289,
+  0.785
+ ],
+ "('TRAIN orig>=65', 'raw model')": [
+  0.1722,
+  0.814
+ ],
+ "('TRAIN orig>=65', 'market mid')": [
+  0.1754,
+  0.729
+ ],
+ "('TRAIN orig>=65', 'orig ask')": [
+  0.175,
+  0.733
+ ],
+ "('TRAIN orig>=65', 'isotonic(p)')": [
+  0.1648,
+  0.778
+ ],
+ "('TRAIN orig>=65', 'p')": [
+  0.1699,
+  0.751
+ ],
+ "('TRAIN orig>=65', 'mkt')": [
+  0.1747,
+  0.742
+ ],
+ "('TRAIN orig>=65', 'p+mkt')": [
+  0.1702,
+  0.755
+ ],
+ "('TRAIN orig>=65', 'p+mkt+time+side')": [
+  0.1655,
+  0.753
+ ],
+ "('TRAIN orig>=65', 'mkt+time+side')": [
+  0.1682,
+  0.741
+ ]
+}

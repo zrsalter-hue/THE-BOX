@@ -1,0 +1,61 @@
+orig>=65 trades 220 train 132 test 88 split at 2026-12-15 04:42:14.260947-07:00
+days spanned: all 2.87 train 1.65 test 1.22
+baseline orig>=65 actual pnl 5.89 train 2.17 test 3.72
+candidate rules with train n>=12: 608
+
+== top 25 by TRAIN avg actual pnl (train n>=15)
+NO 65-75 0-10 >=5            | TRAIN n= 16 win%= 68.8 sWin%= 93.8 pnl= +2.39 avg=+0.149 /day= 9.7 | TEST n=  4 win%= 75.0 sWin%=100.0 pnl= +1.43 avg=+0.358 /day= 3.3
+any 70-80 0-10 >=5           | TRAIN n= 16 win%= 75.0 sWin%= 81.2 pnl= +2.32 avg=+0.145 /day= 9.7 | TEST n=  6 win%= 66.7 sWin%= 83.3 pnl= +0.58 avg=+0.096 /day= 4.9
+any 65-75 0-10 >=8           | TRAIN n= 18 win%= 72.2 sWin%= 83.3 pnl= +2.57 avg=+0.143 /day=10.9 | TEST n=  4 win%=100.0 sWin%=100.0 pnl= +1.95 avg=+0.487 /day= 3.3
+any 70-80 0-10 5-15          | TRAIN n= 15 win%= 73.3 sWin%= 80.0 pnl= +2.07 avg=+0.138 /day= 9.1 | TEST n=  5 win%= 60.0 sWin%= 80.0 pnl= +0.37 avg=+0.073 /day= 4.1
+NO 70-80 any 5-15            | TRAIN n= 20 win%= 60.0 sWin%= 85.0 pnl= +2.73 avg=+0.137 /day=12.2 | TEST n=  5 win%= 60.0 sWin%= 80.0 pnl= +0.73 avg=+0.146 /day= 4.1
+any 65-75 2-10 >=8           | TRAIN n= 17 win%= 70.6 sWin%= 82.4 pnl= +2.32 avg=+0.137 /day=10.3 | TEST n=  3 win%=100.0 sWin%=100.0 pnl= +1.65 avg=+0.551 /day= 2.5
+NO 65-80 0-10 >=8            | TRAIN n= 17 win%= 70.6 sWin%= 88.2 pnl= +2.31 avg=+0.136 /day=10.3 | TEST n=  5 win%= 80.0 sWin%= 80.0 pnl= +1.40 avg=+0.281 /day= 4.1
+NO 65-85 0-10 >=8            | TRAIN n= 17 win%= 70.6 sWin%= 88.2 pnl= +2.31 avg=+0.136 /day=10.3 | TEST n=  5 win%= 80.0 sWin%= 80.0 pnl= +1.40 avg=+0.281 /day= 4.1
+NO 65-100 0-10 >=8           | TRAIN n= 17 win%= 70.6 sWin%= 88.2 pnl= +2.31 avg=+0.136 /day=10.3 | TEST n=  5 win%= 80.0 sWin%= 80.0 pnl= +1.40 avg=+0.281 /day= 4.1
+NO 65-75 any 5-15            | TRAIN n= 24 win%= 62.5 sWin%= 95.8 pnl= +3.25 avg=+0.135 /day=14.6 | TEST n=  9 win%= 33.3 sWin%= 55.6 pnl= +0.33 avg=+0.037 /day= 7.4
+NO 65-80 0-10 >=5            | TRAIN n= 20 win%= 70.0 sWin%= 90.0 pnl= +2.62 avg=+0.131 /day=12.2 | TEST n=  6 win%= 66.7 sWin%= 83.3 pnl= +1.18 avg=+0.197 /day= 4.9
+NO 65-75 0-10 any            | TRAIN n= 20 win%= 65.0 sWin%= 85.0 pnl= +2.58 avg=+0.129 /day=12.2 | TEST n= 13 win%= 38.5 sWin%= 69.2 pnl= -0.18 avg=-0.014 /day=10.6
+NO 65-75 0-10 >=3            | TRAIN n= 20 win%= 65.0 sWin%= 85.0 pnl= +2.58 avg=+0.129 /day=12.2 | TEST n= 13 win%= 38.5 sWin%= 69.2 pnl= -0.18 avg=-0.014 /day=10.6
+NO 65-80 2-10 >=8            | TRAIN n= 16 win%= 68.8 sWin%= 87.5 pnl= +2.07 avg=+0.129 /day= 9.7 | TEST n=  5 win%= 80.0 sWin%= 80.0 pnl= +1.40 avg=+0.281 /day= 4.1
+NO 65-85 2-10 >=8            | TRAIN n= 16 win%= 68.8 sWin%= 87.5 pnl= +2.07 avg=+0.129 /day= 9.7 | TEST n=  5 win%= 80.0 sWin%= 80.0 pnl= +1.40 avg=+0.281 /day= 4.1
+NO 65-100 2-10 >=8           | TRAIN n= 16 win%= 68.8 sWin%= 87.5 pnl= +2.07 avg=+0.129 /day= 9.7 | TEST n=  5 win%= 80.0 sWin%= 80.0 pnl= +1.40 avg=+0.281 /day= 4.1
+NO 70-85 any 5-15            | TRAIN n= 21 win%= 57.1 sWin%= 85.7 pnl= +2.70 avg=+0.129 /day=12.8 | TEST n=  6 win%= 50.0 sWin%= 83.3 pnl= +0.52 avg=+0.087 /day= 4.9
+any 65-85 0-5 any            | TRAIN n= 16 win%= 75.0 sWin%= 75.0 pnl= +2.05 avg=+0.128 /day= 9.7 | TEST n= 18 win%= 50.0 sWin%= 72.2 pnl= -0.23 avg=-0.013 /day=14.7
+any 65-85 0-5 >=3            | TRAIN n= 16 win%= 75.0 sWin%= 75.0 pnl= +2.05 avg=+0.128 /day= 9.7 | TEST n= 15 win%= 53.3 sWin%= 73.3 pnl= +0.08 avg=+0.005 /day=12.3
+NO 65-75 any >=5             | TRAIN n= 41 win%= 63.4 sWin%= 92.7 pnl= +5.09 avg=+0.124 /day=24.9 | TEST n=  9 win%= 33.3 sWin%= 55.6 pnl= +0.33 avg=+0.037 /day= 7.4
+NO 70-80 any >=5             | TRAIN n= 23 win%= 60.9 sWin%= 87.0 pnl= +2.85 avg=+0.124 /day=14.0 | TEST n=  5 win%= 60.0 sWin%= 80.0 pnl= +0.73 avg=+0.146 /day= 4.1
+NO 65-85 0-10 >=5            | TRAIN n= 21 win%= 66.7 sWin%= 90.5 pnl= +2.59 avg=+0.123 /day=12.8 | TEST n=  7 win%= 57.1 sWin%= 85.7 pnl= +0.97 avg=+0.139 /day= 5.7
+any 65-100 0-5 >=3           | TRAIN n= 19 win%= 78.9 sWin%= 78.9 pnl= +2.33 avg=+0.123 /day=11.5 | TEST n= 17 win%= 52.9 sWin%= 76.5 pnl= -0.25 avg=-0.015 /day=13.9
+NO 65-100 0-10 >=5           | TRAIN n= 22 win%= 68.2 sWin%= 90.9 pnl= +2.68 avg=+0.122 /day=13.4 | TEST n=  8 win%= 50.0 sWin%= 87.5 pnl= +0.59 avg=+0.073 /day= 6.5
+any 65-80 0-10 >=8           | TRAIN n= 23 win%= 73.9 sWin%= 78.3 pnl= +2.80 avg=+0.122 /day=14.0 | TEST n=  7 win%= 85.7 sWin%= 85.7 pnl= +1.91 avg=+0.272 /day= 5.7
+
+== top 25 by TRAIN total actual pnl (train n>=15)
+any 65-100 any >=5           | TRAIN n= 82 win%= 58.5 sWin%= 81.7 pnl= +7.22 avg=+0.088 /day=49.8 | TEST n= 22 win%= 45.5 sWin%= 72.7 pnl= -0.11 avg=-0.005 /day=18.0
+any 65-80 any >=5            | TRAIN n= 76 win%= 59.2 sWin%= 80.3 pnl= +7.11 avg=+0.094 /day=46.2 | TEST n= 18 win%= 44.4 sWin%= 66.7 pnl= +0.32 avg=+0.018 /day=14.7
+any 65-85 any >=5            | TRAIN n= 79 win%= 58.2 sWin%= 81.0 pnl= +7.09 avg=+0.090 /day=48.0 | TEST n= 19 win%= 42.1 sWin%= 68.4 pnl= +0.11 avg=+0.006 /day=15.5
+NO 65-100 any any            | TRAIN n= 68 win%= 61.8 sWin%= 86.8 pnl= +6.41 avg=+0.094 /day=41.3 | TEST n= 44 win%= 50.0 sWin%= 70.5 pnl= +0.88 avg=+0.020 /day=36.0
+NO 65-85 any any             | TRAIN n= 63 win%= 60.3 sWin%= 85.7 pnl= +6.32 avg=+0.100 /day=38.3 | TEST n= 39 win%= 48.7 sWin%= 69.2 pnl= +1.16 avg=+0.030 /day=31.9
+any 65-75 any >=5            | TRAIN n= 65 win%= 56.9 sWin%= 81.5 pnl= +6.32 avg=+0.097 /day=39.5 | TEST n= 15 win%= 40.0 sWin%= 66.7 pnl= +0.36 avg=+0.024 /day=12.3
+NO 65-80 any any             | TRAIN n= 60 win%= 60.0 sWin%= 85.0 pnl= +5.85 avg=+0.098 /day=36.5 | TEST n= 36 win%= 52.8 sWin%= 69.4 pnl= +1.83 avg=+0.051 /day=29.4
+NO 65-100 any >=3            | TRAIN n= 64 win%= 59.4 sWin%= 85.9 pnl= +5.85 avg=+0.091 /day=38.9 | TEST n= 35 win%= 45.7 sWin%= 68.6 pnl= -0.07 avg=-0.002 /day=28.6
+NO 65-85 any >=3             | TRAIN n= 61 win%= 59.0 sWin%= 85.2 pnl= +5.79 avg=+0.095 /day=37.1 | TEST n= 34 win%= 47.1 sWin%= 67.6 pnl= +0.32 avg=+0.009 /day=27.8
+NO 65-75 any any             | TRAIN n= 51 win%= 60.8 sWin%= 86.3 pnl= +5.71 avg=+0.112 /day=31.0 | TEST n= 28 win%= 46.4 sWin%= 67.9 pnl= +1.61 avg=+0.058 /day=22.9
+NO 65-75 any >=3             | TRAIN n= 51 win%= 60.8 sWin%= 86.3 pnl= +5.71 avg=+0.112 /day=31.0 | TEST n= 27 win%= 44.4 sWin%= 66.7 pnl= +0.97 avg=+0.036 /day=22.1
+NO 65-80 any >=3             | TRAIN n= 59 win%= 59.3 sWin%= 84.7 pnl= +5.63 avg=+0.095 /day=35.9 | TEST n= 33 win%= 48.5 sWin%= 66.7 pnl= +0.52 avg=+0.016 /day=27.0
+any 65-80 5-15 >=5           | TRAIN n= 66 win%= 54.5 sWin%= 80.3 pnl= +5.36 avg=+0.081 /day=40.1 | TEST n= 15 win%= 33.3 sWin%= 60.0 pnl= -0.46 avg=-0.031 /day=12.3
+any 65-85 5-15 >=5           | TRAIN n= 67 win%= 53.7 sWin%= 80.6 pnl= +5.33 avg=+0.080 /day=40.7 | TEST n= 15 win%= 33.3 sWin%= 60.0 pnl= -0.46 avg=-0.031 /day=12.3
+any 65-100 5-15 >=5          | TRAIN n= 68 win%= 52.9 sWin%= 80.9 pnl= +5.24 avg=+0.077 /day=41.3 | TEST n= 16 win%= 37.5 sWin%= 62.5 pnl= -0.36 avg=-0.022 /day=13.1
+NO 65-80 any >=5             | TRAIN n= 48 win%= 62.5 sWin%= 89.6 pnl= +5.20 avg=+0.108 /day=29.2 | TEST n= 11 win%= 36.4 sWin%= 54.5 pnl= +0.09 avg=+0.008 /day= 9.0
+NO 65-85 any >=5             | TRAIN n= 49 win%= 61.2 sWin%= 89.8 pnl= +5.17 avg=+0.105 /day=29.8 | TEST n= 12 win%= 33.3 sWin%= 58.3 pnl= -0.12 avg=-0.010 /day= 9.8
+NO 65-100 any >=5            | TRAIN n= 51 win%= 60.8 sWin%= 90.2 pnl= +5.16 avg=+0.101 /day=31.0 | TEST n= 13 win%= 30.8 sWin%= 61.5 pnl= -0.51 avg=-0.039 /day=10.6
+NO 65-75 any >=5             | TRAIN n= 41 win%= 63.4 sWin%= 92.7 pnl= +5.09 avg=+0.124 /day=24.9 | TEST n=  9 win%= 33.3 sWin%= 55.6 pnl= +0.33 avg=+0.037 /day= 7.4
+any 65-75 5-15 >=5           | TRAIN n= 60 win%= 53.3 sWin%= 80.0 pnl= +5.03 avg=+0.084 /day=36.5 | TEST n= 14 win%= 35.7 sWin%= 64.3 pnl= +0.07 avg=+0.005 /day=11.4
+any 65-100 any 5-15          | TRAIN n= 60 win%= 55.0 sWin%= 81.7 pnl= +4.69 avg=+0.078 /day=36.5 | TEST n= 21 win%= 42.9 sWin%= 71.4 pnl= -0.32 avg=-0.015 /day=17.2
+NO 65-85 5-15 any            | TRAIN n= 52 win%= 57.7 sWin%= 86.5 pnl= +4.62 avg=+0.089 /day=31.6 | TEST n= 27 win%= 55.6 sWin%= 70.4 pnl= +2.10 avg=+0.078 /day=22.1
+any 65-80 any 5-15           | TRAIN n= 54 win%= 55.6 sWin%= 79.6 pnl= +4.58 avg=+0.085 /day=32.8 | TEST n= 17 win%= 41.2 sWin%= 64.7 pnl= +0.11 avg=+0.007 /day=13.9
+any 65-85 any 5-15           | TRAIN n= 57 win%= 54.4 sWin%= 80.7 pnl= +4.56 avg=+0.080 /day=34.6 | TEST n= 18 win%= 38.9 sWin%= 66.7 pnl= -0.09 avg=-0.005 /day=14.7
+NO 65-100 5-15 any           | TRAIN n= 54 win%= 57.4 sWin%= 87.0 pnl= +4.55 avg=+0.084 /day=32.8 | TEST n= 27 win%= 55.6 sWin%= 70.4 pnl= +2.10 avg=+0.078 /day=22.1
+
+rules with test n>=5: 531 corr(train avg, test avg) = -0.14
+share of those rules with positive test pnl: 78%

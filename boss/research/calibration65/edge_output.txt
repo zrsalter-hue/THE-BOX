@@ -1,0 +1,248 @@
+
+######## orig>=65 n 220 edge range 1.4..25.0
+edge quantiles [1.4, 2.7, 3.2, 4.7, 10.0, 15.5, 25.0]
+ -- ACTUAL as traded
+  edge>=0                n=220 win%= 55.0 settleWin%= 75.9 pnl=  +5.89 avg=+0.027 maxDD= 5.92
+  edge>=3                n=183 win%= 50.3 settleWin%= 73.8 pnl=  +1.52 avg=+0.008 maxDD= 6.48
+  edge>=5                n=104 win%= 55.8 settleWin%= 79.8 pnl=  +7.11 avg=+0.068 maxDD= 1.44
+  edge>=8                n= 71 win%= 60.6 settleWin%= 77.5 pnl=  +5.55 avg=+0.078 maxDD= 1.33
+  edge>=10               n= 55 win%= 61.8 settleWin%= 78.2 pnl=  +4.39 avg=+0.080 maxDD= 1.34
+  edge>=12               n= 43 win%= 55.8 settleWin%= 76.7 pnl=  +1.74 avg=+0.040 maxDD= 1.91
+  edge>=15               n= 23 win%= 69.6 settleWin%= 82.6 pnl=  +2.74 avg=+0.119 maxDD= 0.21
+ -- HELD to settlement (whole position)
+  edge>=0                n=220 win%= 75.9 settleWin%= 75.9 pnl=  +2.26 avg=+0.010 maxDD= 8.64
+  edge>=3                n=183 win%= 73.8 settleWin%= 73.8 pnl=  -0.01 avg=-0.000 maxDD=10.85
+  edge>=5                n=104 win%= 79.8 settleWin%= 79.8 pnl=  +8.99 avg=+0.086 maxDD= 2.60
+  edge>=8                n= 71 win%= 77.5 settleWin%= 77.5 pnl=  +4.40 avg=+0.062 maxDD= 3.08
+  edge>=10               n= 55 win%= 78.2 settleWin%= 78.2 pnl=  +3.47 avg=+0.063 maxDD= 2.26
+  edge>=12               n= 43 win%= 76.7 settleWin%= 76.7 pnl=  +1.76 avg=+0.041 maxDD= 2.83
+  edge>=15               n= 23 win%= 82.6 settleWin%= 82.6 pnl=  +3.01 avg=+0.131 maxDD= 1.04
+ -- HELD, original 1 contract only
+  edge>=0                n=220 win%= 75.9 settleWin%= 75.9 pnl=  +0.19 avg=+0.001 maxDD= 8.37
+  edge>=3                n=183 win%= 73.8 settleWin%= 73.8 pnl=  +0.16 avg=+0.001 maxDD= 8.70
+  edge>=5                n=104 win%= 79.8 settleWin%= 79.8 pnl=  +6.51 avg=+0.063 maxDD= 2.29
+  edge>=8                n= 71 win%= 77.5 settleWin%= 77.5 pnl=  +3.54 avg=+0.050 maxDD= 2.34
+  edge>=10               n= 55 win%= 78.2 settleWin%= 78.2 pnl=  +3.32 avg=+0.060 maxDD= 1.92
+  edge>=12               n= 43 win%= 76.7 settleWin%= 76.7 pnl=  +2.28 avg=+0.053 maxDD= 2.05
+  edge>=15               n= 23 win%= 82.6 settleWin%= 82.6 pnl=  +2.90 avg=+0.126 maxDD= 1.05
+ -- by minutes left at entry (actual | held)
+   0- 2 min: actual                          n= 18 win%= 77.8 settleWin%= 88.9 pnl=  +0.52 avg=+0.029 maxDD= 0.51
+           held                            n= 18 win%= 88.9 settleWin%= 88.9 pnl=  +0.40 avg=+0.022 maxDD= 1.25
+           edge>=5 actual                         n=  7 win%= 71.4 settleWin%=100.0 pnl=  +0.56 avg=+0.080 maxDD= 0.42
+           edge>=5 held                           n=  7 win%=100.0 settleWin%=100.0 pnl=  +1.20 avg=+0.172 maxDD= 0.00
+           edge>=8 actual                         n=  2 win%=100.0 settleWin%=100.0 pnl=  +0.54 avg=+0.271 maxDD= 0.00
+           edge>=8 held                           n=  2 win%=100.0 settleWin%=100.0 pnl=  +0.54 avg=+0.271 maxDD= 0.00
+           edge>=10 actual                         n=  2 win%=100.0 settleWin%=100.0 pnl=  +0.54 avg=+0.271 maxDD= 0.00
+           edge>=10 held                           n=  2 win%=100.0 settleWin%=100.0 pnl=  +0.54 avg=+0.271 maxDD= 0.00
+   2- 5 min: actual                          n= 32 win%= 62.5 settleWin%= 71.9 pnl=  +1.25 avg=+0.039 maxDD= 1.19
+           held                            n= 32 win%= 71.9 settleWin%= 71.9 pnl=  -1.41 avg=-0.044 maxDD= 1.66
+           edge>=5 actual                         n= 13 win%= 84.6 settleWin%= 84.6 pnl=  +1.67 avg=+0.128 maxDD= 0.21
+           edge>=5 held                           n= 13 win%= 84.6 settleWin%= 84.6 pnl=  +1.23 avg=+0.095 maxDD= 0.98
+           edge>=8 actual                         n=  8 win%= 87.5 settleWin%= 75.0 pnl=  +1.24 avg=+0.155 maxDD= 0.20
+           edge>=8 held                           n=  8 win%= 75.0 settleWin%= 75.0 pnl=  +0.28 avg=+0.035 maxDD= 1.35
+           edge>=10 actual                         n=  7 win%= 85.7 settleWin%= 85.7 pnl=  +1.24 avg=+0.178 maxDD= 0.20
+           edge>=10 held                           n=  7 win%= 85.7 settleWin%= 85.7 pnl=  +1.07 avg=+0.153 maxDD= 0.76
+   5-10 min: actual                          n= 50 win%= 56.0 settleWin%= 74.0 pnl=  +1.41 avg=+0.028 maxDD= 2.08
+           held                            n= 50 win%= 74.0 settleWin%= 74.0 pnl=  -0.51 avg=-0.010 maxDD= 4.79
+           edge>=5 actual                         n= 30 win%= 56.7 settleWin%= 83.3 pnl=  +2.66 avg=+0.089 maxDD= 0.53
+           edge>=5 held                           n= 30 win%= 83.3 settleWin%= 83.3 pnl=  +4.70 avg=+0.157 maxDD= 0.80
+           edge>=8 actual                         n= 21 win%= 66.7 settleWin%= 81.0 pnl=  +2.89 avg=+0.138 maxDD= 0.53
+           edge>=8 held                           n= 21 win%= 81.0 settleWin%= 81.0 pnl=  +3.00 avg=+0.143 maxDD= 0.80
+           edge>=10 actual                         n= 13 win%= 69.2 settleWin%= 84.6 pnl=  +1.91 avg=+0.147 maxDD= 0.53
+           edge>=10 held                           n= 13 win%= 84.6 settleWin%= 84.6 pnl=  +2.23 avg=+0.171 maxDD= 0.80
+  10-15 min: actual                          n=120 win%= 49.2 settleWin%= 75.8 pnl=  +2.71 avg=+0.023 maxDD= 7.12
+           held                            n=120 win%= 75.8 settleWin%= 75.8 pnl=  +3.77 avg=+0.031 maxDD= 7.26
+           edge>=5 actual                         n= 54 win%= 46.3 settleWin%= 74.1 pnl=  +2.23 avg=+0.041 maxDD= 1.65
+           edge>=5 held                           n= 54 win%= 74.1 settleWin%= 74.1 pnl=  +1.86 avg=+0.034 maxDD= 3.85
+           edge>=8 actual                         n= 40 win%= 50.0 settleWin%= 75.0 pnl=  +0.87 avg=+0.022 maxDD= 2.21
+           edge>=8 held                           n= 40 win%= 75.0 settleWin%= 75.0 pnl=  +0.59 avg=+0.015 maxDD= 3.61
+           edge>=10 actual                         n= 33 win%= 51.5 settleWin%= 72.7 pnl=  +0.69 avg=+0.021 maxDD= 2.01
+           edge>=10 held                           n= 33 win%= 72.7 settleWin%= 72.7 pnl=  -0.37 avg=-0.011 maxDD= 3.62
+ -- edge buckets (actual | held)
+  edge  0- 3 actual                         n= 37 win%= 78.4 settleWin%= 86.5 pnl=  +4.37 avg=+0.118 maxDD= 1.61
+            held                           n= 37 win%= 86.5 settleWin%= 86.5 pnl=  +2.26 avg=+0.061 maxDD= 3.39
+  edge  3- 5 actual                         n= 79 win%= 43.0 settleWin%= 65.8 pnl=  -5.59 avg=-0.071 maxDD= 7.30
+            held                           n= 79 win%= 65.8 settleWin%= 65.8 pnl=  -8.99 avg=-0.114 maxDD=12.34
+  edge  5- 8 actual                         n= 33 win%= 45.5 settleWin%= 84.8 pnl=  +1.56 avg=+0.047 maxDD= 1.62
+            held                           n= 33 win%= 84.8 settleWin%= 84.8 pnl=  +4.58 avg=+0.139 maxDD= 1.04
+  edge  8-10 actual                         n= 16 win%= 56.2 settleWin%= 75.0 pnl=  +1.16 avg=+0.073 maxDD= 0.40
+            held                           n= 16 win%= 75.0 settleWin%= 75.0 pnl=  +0.94 avg=+0.059 maxDD= 1.39
+  edge 10-15 actual                         n= 32 win%= 56.2 settleWin%= 75.0 pnl=  +1.64 avg=+0.051 maxDD= 1.27
+            held                           n= 32 win%= 75.0 settleWin%= 75.0 pnl=  +0.46 avg=+0.014 maxDD= 2.37
+  edge 15-99 actual                         n= 23 win%= 69.6 settleWin%= 82.6 pnl=  +2.74 avg=+0.119 maxDD= 0.21
+            held                           n= 23 win%= 82.6 settleWin%= 82.6 pnl=  +3.01 avg=+0.131 maxDD= 1.04
+ -- side YES
+   edge>=0 actual                         n=108 win%= 52.8 settleWin%= 71.3 pnl=  -1.40 avg=-0.013 maxDD= 7.46
+   edge>=0 held                           n=108 win%= 71.3 settleWin%= 71.3 pnl=  -6.87 avg=-0.064 maxDD=11.77
+   edge>=3 actual                         n= 84 win%= 45.2 settleWin%= 66.7 pnl=  -4.25 avg=-0.051 maxDD= 7.47
+   edge>=3 held                           n= 84 win%= 66.7 settleWin%= 66.7 pnl=  -8.52 avg=-0.101 maxDD=12.92
+   edge>=5 actual                         n= 40 win%= 57.5 settleWin%= 72.5 pnl=  +2.46 avg=+0.061 maxDD= 0.71
+   edge>=5 held                           n= 40 win%= 72.5 settleWin%= 72.5 pnl=  -0.66 avg=-0.016 maxDD= 4.37
+   edge>=8 actual                         n= 24 win%= 62.5 settleWin%= 62.5 pnl=  +1.69 avg=+0.070 maxDD= 0.91
+   edge>=8 held                           n= 24 win%= 62.5 settleWin%= 62.5 pnl=  -3.08 avg=-0.128 maxDD= 5.01
+   edge>=10 actual                         n= 15 win%= 66.7 settleWin%= 66.7 pnl=  +1.70 avg=+0.113 maxDD= 0.52
+   edge>=10 held                           n= 15 win%= 66.7 settleWin%= 66.7 pnl=  -1.53 avg=-0.102 maxDD= 3.96
+   edge>=12 actual                         n=  9 win%= 55.6 settleWin%= 55.6 pnl=  +0.46 avg=+0.051 maxDD= 0.49
+   edge>=12 held                           n=  9 win%= 55.6 settleWin%= 55.6 pnl=  -2.09 avg=-0.232 maxDD= 3.24
+   edge>=15 actual                         n=  6 win%= 83.3 settleWin%= 66.7 pnl=  +0.90 avg=+0.150 maxDD= 0.07
+   edge>=15 held                           n=  6 win%= 66.7 settleWin%= 66.7 pnl=  -0.24 avg=-0.040 maxDD= 1.39
+ -- side NO
+   edge>=0 actual                         n=112 win%= 57.1 settleWin%= 80.4 pnl=  +7.29 avg=+0.065 maxDD= 2.86
+   edge>=0 held                           n=112 win%= 80.4 settleWin%= 80.4 pnl=  +9.13 avg=+0.082 maxDD= 6.38
+   edge>=3 actual                         n= 99 win%= 54.5 settleWin%= 79.8 pnl=  +5.77 avg=+0.058 maxDD= 2.98
+   edge>=3 held                           n= 99 win%= 79.8 settleWin%= 79.8 pnl=  +8.51 avg=+0.086 maxDD= 5.54
+   edge>=5 actual                         n= 64 win%= 54.7 settleWin%= 84.4 pnl=  +4.65 avg=+0.073 maxDD= 1.24
+   edge>=5 held                           n= 64 win%= 84.4 settleWin%= 84.4 pnl=  +9.65 avg=+0.151 maxDD= 2.90
+   edge>=8 actual                         n= 47 win%= 59.6 settleWin%= 85.1 pnl=  +3.86 avg=+0.082 maxDD= 1.24
+   edge>=8 held                           n= 47 win%= 85.1 settleWin%= 85.1 pnl=  +7.49 avg=+0.159 maxDD= 2.21
+   edge>=10 actual                         n= 40 win%= 60.0 settleWin%= 82.5 pnl=  +2.68 avg=+0.067 maxDD= 1.24
+   edge>=10 held                           n= 40 win%= 82.5 settleWin%= 82.5 pnl=  +5.00 avg=+0.125 maxDD= 2.21
+   edge>=12 actual                         n= 34 win%= 55.9 settleWin%= 82.4 pnl=  +1.28 avg=+0.038 maxDD= 1.43
+   edge>=12 held                           n= 34 win%= 82.4 settleWin%= 82.4 pnl=  +3.84 avg=+0.113 maxDD= 2.21
+   edge>=15 actual                         n= 17 win%= 64.7 settleWin%= 88.2 pnl=  +1.84 avg=+0.108 maxDD= 0.17
+   edge>=15 held                           n= 17 win%= 88.2 settleWin%= 88.2 pnl=  +3.25 avg=+0.191 maxDD= 0.69
+ -- time split: train 132 trades 12-13 13:05 -> 12-15 04:34 | test 88 trades 12-15 04:42 -> 12-16 09:57
+  [actual] threshold: train n/pnl/avg | test n/pnl/avg
+    >= 0  train n=132   +2.17 (+0.016) | test n= 88   +3.72 (+0.042)
+    >= 3  train n=121   +1.07 (+0.009) | test n= 62   +0.45 (+0.007)
+    >= 5  train n= 82   +7.22 (+0.088) | test n= 22   -0.11 (-0.005)
+    >= 8  train n= 62   +4.30 (+0.069) | test n=  9   +1.25 (+0.139)
+    >=10  train n= 48   +3.49 (+0.073) | test n=  7   +0.90 (+0.128)
+    >=12  train n= 39   +1.90 (+0.049) | test n=  4   -0.17 (-0.042)
+    >=15  train n= 22   +2.54 (+0.115) | test n=  1   +0.21 (+0.208)
+   best on train by total P&L: >=5 ; test at that threshold: {'n': 22, 'win': 45.5, 'settle_win': 72.7, 'pnl': -0.11, 'avg': -0.005, 'mdd': 1.06, 'windows': 20}
+   best on train by avg/trade (n>=15): >=15 ; test: {'n': 1, 'win': 100.0, 'settle_win': 100.0, 'pnl': 0.21, 'avg': 0.208, 'mdd': 0.0, 'windows': 1}
+  [held] threshold: train n/pnl/avg | test n/pnl/avg
+    >= 0  train n=132   +4.30 (+0.033) | test n= 88   -2.04 (-0.023)
+    >= 3  train n=121   +2.49 (+0.021) | test n= 62   -2.50 (-0.040)
+    >= 5  train n= 82   +9.07 (+0.111) | test n= 22   -0.08 (-0.004)
+    >= 8  train n= 62   +4.89 (+0.079) | test n=  9   -0.48 (-0.054)
+    >=10  train n= 48   +3.81 (+0.079) | test n=  7   -0.35 (-0.049)
+    >=12  train n= 39   +3.16 (+0.081) | test n=  4   -1.41 (-0.352)
+    >=15  train n= 22   +2.80 (+0.127) | test n=  1   +0.21 (+0.208)
+   best on train by total P&L: >=5 ; test at that threshold: {'n': 22, 'win': 72.7, 'settle_win': 72.7, 'pnl': -0.08, 'avg': -0.004, 'mdd': 2.6, 'windows': 20}
+   best on train by avg/trade (n>=15): >=15 ; test: {'n': 1, 'win': 100.0, 'settle_win': 100.0, 'pnl': 0.21, 'avg': 0.208, 'mdd': 0.0, 'windows': 1}
+
+######## avg>=65 n 314 edge range 1.4..25.0
+edge quantiles [1.4, 2.9, 3.4, 4.8, 8.9, 13.9, 25.0]
+ -- ACTUAL as traded
+  edge>=0                n=314 win%= 60.8 settleWin%= 79.6 pnl= +42.30 avg=+0.135 maxDD= 2.88
+  edge>=3                n=277 win%= 58.5 settleWin%= 78.7 pnl= +37.93 avg=+0.137 maxDD= 3.30
+  edge>=5                n=151 win%= 62.9 settleWin%= 81.5 pnl= +28.15 avg=+0.186 maxDD= 2.06
+  edge>=8                n= 91 win%= 65.9 settleWin%= 79.1 pnl= +17.20 avg=+0.189 maxDD= 1.33
+  edge>=10               n= 67 win%= 64.2 settleWin%= 77.6 pnl=  +9.81 avg=+0.146 maxDD= 1.34
+  edge>=12               n= 50 win%= 60.0 settleWin%= 78.0 pnl=  +6.28 avg=+0.126 maxDD= 1.73
+  edge>=15               n= 23 win%= 69.6 settleWin%= 82.6 pnl=  +2.74 avg=+0.119 maxDD= 0.21
+ -- HELD to settlement (whole position)
+  edge>=0                n=314 win%= 79.6 settleWin%= 79.6 pnl= +42.42 avg=+0.135 maxDD= 6.04
+  edge>=3                n=277 win%= 78.7 settleWin%= 78.7 pnl= +40.16 avg=+0.145 maxDD= 6.11
+  edge>=5                n=151 win%= 81.5 settleWin%= 81.5 pnl= +25.35 avg=+0.168 maxDD= 3.97
+  edge>=8                n= 91 win%= 79.1 settleWin%= 79.1 pnl= +11.72 avg=+0.129 maxDD= 3.76
+  edge>=10               n= 67 win%= 77.6 settleWin%= 77.6 pnl=  +4.56 avg=+0.068 maxDD= 4.95
+  edge>=12               n= 50 win%= 78.0 settleWin%= 78.0 pnl=  +4.34 avg=+0.087 maxDD= 4.32
+  edge>=15               n= 23 win%= 82.6 settleWin%= 82.6 pnl=  +3.01 avg=+0.131 maxDD= 1.04
+ -- HELD, original 1 contract only
+  edge>=0                n=314 win%= 79.6 settleWin%= 79.6 pnl= +30.46 avg=+0.097 maxDD= 2.06
+  edge>=3                n=277 win%= 78.7 settleWin%= 78.7 pnl= +30.43 avg=+0.110 maxDD= 2.11
+  edge>=5                n=151 win%= 81.5 settleWin%= 81.5 pnl= +20.50 avg=+0.136 maxDD= 1.67
+  edge>=8                n= 91 win%= 79.1 settleWin%= 79.1 pnl=  +9.62 avg=+0.106 maxDD= 2.13
+  edge>=10               n= 67 win%= 77.6 settleWin%= 77.6 pnl=  +5.88 avg=+0.088 maxDD= 1.92
+  edge>=12               n= 50 win%= 78.0 settleWin%= 78.0 pnl=  +4.40 avg=+0.088 maxDD= 2.01
+  edge>=15               n= 23 win%= 82.6 settleWin%= 82.6 pnl=  +2.90 avg=+0.126 maxDD= 1.05
+ -- by minutes left at entry (actual | held)
+   0- 2 min: actual                          n= 18 win%= 77.8 settleWin%= 88.9 pnl=  +0.52 avg=+0.029 maxDD= 0.51
+           held                            n= 18 win%= 88.9 settleWin%= 88.9 pnl=  +0.40 avg=+0.022 maxDD= 1.25
+           edge>=5 actual                         n=  7 win%= 71.4 settleWin%=100.0 pnl=  +0.56 avg=+0.080 maxDD= 0.42
+           edge>=5 held                           n=  7 win%=100.0 settleWin%=100.0 pnl=  +1.20 avg=+0.172 maxDD= 0.00
+           edge>=8 actual                         n=  2 win%=100.0 settleWin%=100.0 pnl=  +0.54 avg=+0.271 maxDD= 0.00
+           edge>=8 held                           n=  2 win%=100.0 settleWin%=100.0 pnl=  +0.54 avg=+0.271 maxDD= 0.00
+           edge>=10 actual                         n=  2 win%=100.0 settleWin%=100.0 pnl=  +0.54 avg=+0.271 maxDD= 0.00
+           edge>=10 held                           n=  2 win%=100.0 settleWin%=100.0 pnl=  +0.54 avg=+0.271 maxDD= 0.00
+   2- 5 min: actual                          n= 41 win%= 65.9 settleWin%= 75.6 pnl=  +3.92 avg=+0.096 maxDD= 1.42
+           held                            n= 41 win%= 75.6 settleWin%= 75.6 pnl=  +1.79 avg=+0.044 maxDD= 2.03
+           edge>=5 actual                         n= 20 win%= 80.0 settleWin%= 85.0 pnl=  +3.15 avg=+0.157 maxDD= 0.77
+           edge>=5 held                           n= 20 win%= 85.0 settleWin%= 85.0 pnl=  +3.24 avg=+0.162 maxDD= 1.58
+           edge>=8 actual                         n= 11 win%= 81.8 settleWin%= 72.7 pnl=  +1.68 avg=+0.153 maxDD= 0.77
+           edge>=8 held                           n= 11 win%= 72.7 settleWin%= 72.7 pnl=  -0.09 avg=-0.008 maxDD= 1.58
+           edge>=10 actual                         n=  9 win%= 77.8 settleWin%= 77.8 pnl=  +1.05 avg=+0.117 maxDD= 0.77
+           edge>=10 held                           n=  9 win%= 77.8 settleWin%= 77.8 pnl=  +0.07 avg=+0.008 maxDD= 1.58
+   5-10 min: actual                          n= 69 win%= 60.9 settleWin%= 79.7 pnl=  +8.33 avg=+0.121 maxDD= 1.73
+           held                            n= 69 win%= 79.7 settleWin%= 79.7 pnl= +10.29 avg=+0.149 maxDD= 4.15
+           edge>=5 actual                         n= 40 win%= 67.5 settleWin%= 87.5 pnl=  +9.50 avg=+0.238 maxDD= 0.53
+           edge>=5 held                           n= 40 win%= 87.5 settleWin%= 87.5 pnl= +11.55 avg=+0.289 maxDD= 0.80
+           edge>=8 actual                         n= 23 win%= 69.6 settleWin%= 82.6 pnl=  +4.17 avg=+0.182 maxDD= 0.53
+           edge>=8 held                           n= 23 win%= 82.6 settleWin%= 82.6 pnl=  +4.28 avg=+0.186 maxDD= 0.80
+           edge>=10 actual                         n= 15 win%= 73.3 settleWin%= 86.7 pnl=  +3.19 avg=+0.213 maxDD= 0.53
+           edge>=10 held                           n= 15 win%= 86.7 settleWin%= 86.7 pnl=  +3.51 avg=+0.234 maxDD= 0.80
+  10-15 min: actual                          n=186 win%= 58.1 settleWin%= 79.6 pnl= +29.53 avg=+0.159 maxDD= 3.74
+           held                            n=186 win%= 79.6 settleWin%= 79.6 pnl= +29.94 avg=+0.161 maxDD= 6.70
+           edge>=5 actual                         n= 84 win%= 56.0 settleWin%= 76.2 pnl= +14.94 avg=+0.178 maxDD= 2.28
+           edge>=5 held                           n= 84 win%= 76.2 settleWin%= 76.2 pnl=  +9.35 avg=+0.111 maxDD= 4.45
+           edge>=8 actual                         n= 55 win%= 60.0 settleWin%= 78.2 pnl= +10.81 avg=+0.196 maxDD= 1.56
+           edge>=8 held                           n= 55 win%= 78.2 settleWin%= 78.2 pnl=  +6.99 avg=+0.127 maxDD= 3.52
+           edge>=10 actual                         n= 41 win%= 56.1 settleWin%= 73.2 pnl=  +5.02 avg=+0.123 maxDD= 1.57
+           edge>=10 held                           n= 41 win%= 73.2 settleWin%= 73.2 pnl=  +0.43 avg=+0.011 maxDD= 3.52
+ -- edge buckets (actual | held)
+  edge  0- 3 actual                         n= 37 win%= 78.4 settleWin%= 86.5 pnl=  +4.37 avg=+0.118 maxDD= 1.61
+            held                           n= 37 win%= 86.5 settleWin%= 86.5 pnl=  +2.26 avg=+0.061 maxDD= 3.39
+  edge  3- 5 actual                         n=126 win%= 53.2 settleWin%= 75.4 pnl=  +9.78 avg=+0.078 maxDD= 4.19
+            held                           n=126 win%= 75.4 settleWin%= 75.4 pnl= +14.80 avg=+0.117 maxDD= 4.53
+  edge  5- 8 actual                         n= 60 win%= 58.3 settleWin%= 85.0 pnl= +10.95 avg=+0.183 maxDD= 2.14
+            held                           n= 60 win%= 85.0 settleWin%= 85.0 pnl= +13.63 avg=+0.227 maxDD= 2.71
+  edge  8-10 actual                         n= 24 win%= 70.8 settleWin%= 83.3 pnl=  +7.39 avg=+0.308 maxDD= 0.21
+            held                           n= 24 win%= 83.3 settleWin%= 83.3 pnl=  +7.16 avg=+0.298 maxDD= 0.79
+  edge 10-15 actual                         n= 44 win%= 61.4 settleWin%= 75.0 pnl=  +7.07 avg=+0.161 maxDD= 1.27
+            held                           n= 44 win%= 75.0 settleWin%= 75.0 pnl=  +1.55 avg=+0.035 maxDD= 4.95
+  edge 15-99 actual                         n= 23 win%= 69.6 settleWin%= 82.6 pnl=  +2.74 avg=+0.119 maxDD= 0.21
+            held                           n= 23 win%= 82.6 settleWin%= 82.6 pnl=  +3.01 avg=+0.131 maxDD= 1.04
+ -- side YES
+   edge>=0 actual                         n=142 win%= 57.0 settleWin%= 73.9 pnl=  +7.77 avg=+0.055 maxDD= 5.76
+   edge>=0 held                           n=142 win%= 73.9 settleWin%= 73.9 pnl=  +1.41 avg=+0.010 maxDD=10.35
+   edge>=3 actual                         n=118 win%= 52.5 settleWin%= 71.2 pnl=  +4.91 avg=+0.042 maxDD= 5.68
+   edge>=3 held                           n=118 win%= 71.2 settleWin%= 71.2 pnl=  -0.24 avg=-0.002 maxDD=10.96
+   edge>=5 actual                         n= 55 win%= 63.6 settleWin%= 72.7 pnl=  +8.70 avg=+0.158 maxDD= 0.87
+   edge>=5 held                           n= 55 win%= 72.7 settleWin%= 72.7 pnl=  -0.67 avg=-0.012 maxDD= 6.69
+   edge>=8 actual                         n= 28 win%= 64.3 settleWin%= 64.3 pnl=  +3.75 avg=+0.134 maxDD= 0.70
+   edge>=8 held                           n= 28 win%= 64.3 settleWin%= 64.3 pnl=  -2.59 avg=-0.092 maxDD= 5.39
+   edge>=10 actual                         n= 17 win%= 64.7 settleWin%= 64.7 pnl=  +2.11 avg=+0.124 maxDD= 0.99
+   edge>=10 held                           n= 17 win%= 64.7 settleWin%= 64.7 pnl=  -2.68 avg=-0.158 maxDD= 6.00
+   edge>=12 actual                         n= 10 win%= 60.0 settleWin%= 60.0 pnl=  +1.33 avg=+0.133 maxDD= 0.49
+   edge>=12 held                           n= 10 win%= 60.0 settleWin%= 60.0 pnl=  -1.21 avg=-0.121 maxDD= 3.24
+   edge>=15 actual                         n=  6 win%= 83.3 settleWin%= 66.7 pnl=  +0.90 avg=+0.150 maxDD= 0.07
+   edge>=15 held                           n=  6 win%= 66.7 settleWin%= 66.7 pnl=  -0.24 avg=-0.040 maxDD= 1.39
+ -- side NO
+   edge>=0 actual                         n=172 win%= 64.0 settleWin%= 84.3 pnl= +34.54 avg=+0.201 maxDD= 1.88
+   edge>=0 held                           n=172 win%= 84.3 settleWin%= 84.3 pnl= +41.01 avg=+0.238 maxDD= 4.63
+   edge>=3 actual                         n=159 win%= 62.9 settleWin%= 84.3 pnl= +33.02 avg=+0.208 maxDD= 1.88
+   edge>=3 held                           n=159 win%= 84.3 settleWin%= 84.3 pnl= +40.39 avg=+0.254 maxDD= 4.63
+   edge>=5 actual                         n= 96 win%= 62.5 settleWin%= 86.5 pnl= +19.46 avg=+0.203 maxDD= 1.38
+   edge>=5 held                           n= 96 win%= 86.5 settleWin%= 86.5 pnl= +26.02 avg=+0.271 maxDD= 3.82
+   edge>=8 actual                         n= 63 win%= 66.7 settleWin%= 85.7 pnl= +13.45 avg=+0.213 maxDD= 1.24
+   edge>=8 held                           n= 63 win%= 85.7 settleWin%= 85.7 pnl= +14.31 avg=+0.227 maxDD= 3.13
+   edge>=10 actual                         n= 50 win%= 64.0 settleWin%= 82.0 pnl=  +7.70 avg=+0.154 maxDD= 1.24
+   edge>=10 held                           n= 50 win%= 82.0 settleWin%= 82.0 pnl=  +7.24 avg=+0.145 maxDD= 4.32
+   edge>=12 actual                         n= 40 win%= 60.0 settleWin%= 82.5 pnl=  +4.95 avg=+0.124 maxDD= 1.25
+   edge>=12 held                           n= 40 win%= 82.5 settleWin%= 82.5 pnl=  +5.55 avg=+0.139 maxDD= 4.32
+   edge>=15 actual                         n= 17 win%= 64.7 settleWin%= 88.2 pnl=  +1.84 avg=+0.108 maxDD= 0.17
+   edge>=15 held                           n= 17 win%= 88.2 settleWin%= 88.2 pnl=  +3.25 avg=+0.191 maxDD= 0.69
+ -- time split: train 188 trades 12-13 13:05 -> 12-15 08:15 | test 126 trades 12-15 08:19 -> 12-16 09:57
+  [actual] threshold: train n/pnl/avg | test n/pnl/avg
+    >= 0  train n=188  +21.42 (+0.114) | test n=126  +20.89 (+0.166)
+    >= 3  train n=174  +20.10 (+0.116) | test n=103  +17.83 (+0.173)
+    >= 5  train n=111  +17.93 (+0.162) | test n= 40  +10.22 (+0.255)
+    >= 8  train n= 75  +13.08 (+0.174) | test n= 16   +4.12 (+0.258)
+    >=10  train n= 53   +6.88 (+0.130) | test n= 14   +2.93 (+0.209)
+    >=12  train n= 42   +3.85 (+0.092) | test n=  8   +2.43 (+0.304)
+    >=15  train n= 22   +2.54 (+0.115) | test n=  1   +0.21 (+0.208)
+   best on train by total P&L: >=0 ; test at that threshold: {'n': 126, 'win': 64.3, 'settle_win': 80.2, 'pnl': 20.89, 'avg': 0.166, 'mdd': 2.88, 'windows': 98}
+   best on train by avg/trade (n>=15): >=8 ; test: {'n': 16, 'win': 68.8, 'settle_win': 68.8, 'pnl': 4.12, 'avg': 0.258, 'mdd': 1.24, 'windows': 16}
+  [held] threshold: train n/pnl/avg | test n/pnl/avg
+    >= 0  train n=188  +21.71 (+0.115) | test n=126  +20.70 (+0.164)
+    >= 3  train n=174  +20.26 (+0.116) | test n=103  +19.90 (+0.193)
+    >= 5  train n=111  +18.17 (+0.164) | test n= 40   +7.18 (+0.180)
+    >= 8  train n= 75  +13.17 (+0.176) | test n= 16   -1.46 (-0.091)
+    >=10  train n= 53   +7.20 (+0.136) | test n= 14   -2.65 (-0.189)
+    >=12  train n= 42   +5.11 (+0.122) | test n=  8   -0.78 (-0.097)
+    >=15  train n= 22   +2.80 (+0.127) | test n=  1   +0.21 (+0.208)
+   best on train by total P&L: >=0 ; test at that threshold: {'n': 126, 'win': 80.2, 'settle_win': 80.2, 'pnl': 20.7, 'avg': 0.164, 'mdd': 4.63, 'windows': 98}
+   best on train by avg/trade (n>=15): >=8 ; test: {'n': 16, 'win': 68.8, 'settle_win': 68.8, 'pnl': -1.46, 'avg': -0.091, 'mdd': 3.76, 'windows': 16}

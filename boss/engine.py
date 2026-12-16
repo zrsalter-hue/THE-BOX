@@ -357,7 +357,8 @@ def _migrate():
             "CREATE TABLE IF NOT EXISTS score_points(ticker TEXT, ts REAL, secs_left REAL, p_model REAL, p_market REAL, outcome INTEGER,"
             " yes_above INTEGER, in_a REAL, in_b REAL, in_c REAL, in_d REAL, in_e REAL, in_f REAL);"
             "CREATE INDEX IF NOT EXISTS sp_tk ON score_points(ticker);")
-        for tbl, cols in (("scores", ["brier_shadow", "n_shadow", "brier_model_s", "brier_market_s"]), ("score_points", ["p_shadow"])):
+        for tbl, cols in (("scores", ["brier_shadow", "n_shadow", "brier_model_s", "brier_market_s"]), ("score_points", ["p_shadow"]),
+                          ("trades", ["nitro"])):
             have = {r[1] for r in DB.execute(f"PRAGMA table_info({tbl})").fetchall()}
             for c in cols:
                 if c not in have:
@@ -1918,7 +1919,7 @@ def _write_day_csv(day):
 def write_trades_csv():
     rows = q("SELECT * FROM trades ORDER BY entry_ts")
     cols = ["id", "ticker", "side", "qty", "entry_ts", "entry_price", "entry_fee", "p_entry", "edge", "exit_ts", "exit_price",
-            "exit_fee", "exit_reason", "result", "settle_price", "pnl", "closed_ts", "status"]
+            "exit_fee", "exit_reason", "result", "settle_price", "pnl", "closed_ts", "status", "nitro"]
     fp = os.path.join(LOGDIR, "paper_trades.csv")
     with open(fp + ".tmp", "w", newline="") as f:
         w = csv.writer(f)
@@ -1969,6 +1970,30 @@ def window_trades(ticker):
     return q("SELECT * FROM trades WHERE ticker=? ORDER BY id", (ticker,))
 
 
+NITRO_DEFAULT = {"side": "no", "min_ask": 0.65, "max_ask": 0.85, "max_secs_left": 600, "min_edge": 8}
+
+
+def nitro_flag(now, mk, side, ask, edge):
+    """NITRO (Dec 16, 2026): LABEL ONLY. 1 when a paper entry matches BOSS's best setup:
+    side NO, original ask 65-85c inclusive, <= 10 min left at entry, edge >= 8 pts (params in config "nitro").
+    Never affects buys, exits, sizing or the demo/live mirrors."""
+    try:
+        cfg = dict(NITRO_DEFAULT)
+        cfg.update(CFG.get("nitro") or {})
+        want = str(cfg.get("side") or "no").upper()
+        if want != "ANY" and str(side).upper() != want:
+            return 0
+        if ask is None or edge is None or not mk or mk.get("close") is None:
+            return 0
+        secs = float(mk["close"]) - float(now)
+        if float(cfg["min_ask"]) - 1e-9 <= float(ask) <= float(cfg["max_ask"]) + 1e-9 \
+                and secs <= float(cfg["max_secs_left"]) + 1e-9 and float(edge) >= float(cfg["min_edge"]) - 1e-9:
+            return 1
+        return 0
+    except Exception:
+        return 0
+
+
 def paper_entry(now, mk, side, p_side, ask, edge, flip=None):
     fee = kfee(ask)
     if below_entry_floor(ask):  # floor65: entries and flip buys
@@ -1977,8 +2002,9 @@ def paper_entry(now, mk, side, p_side, ask, edge, flip=None):
     if q("SELECT 1 FROM trades WHERE ticker=? AND status='open'", (mk["ticker"],)):
         return  # one open side at a time
     prev = window_trades(mk["ticker"])
-    x("INSERT INTO trades(ticker,side,qty,entry_ts,entry_price,entry_fee,p_entry,edge,status) VALUES(?,?,?,?,?,?,?,?,?)",
-      (mk["ticker"], side, CFG["contracts"], now, ask, fee, p_side, edge, "open"))
+    nitro = nitro_flag(now, mk, side, ask, edge)  # NITRO label only
+    x("INSERT INTO trades(ticker,side,qty,entry_ts,entry_price,entry_fee,p_entry,edge,status,nitro) VALUES(?,?,?,?,?,?,?,?,?,?)",
+      (mk["ticker"], side, CFG["contracts"], now, ask, fee, p_side, edge, "open", nitro))
     W.pop("last_add_ts", None)  # add-on gap counts from this trade's own entry
     W["trade"] = open_trade(mk["ticker"])
     W.pop("flat_exit_logged", None)
@@ -1992,6 +2018,11 @@ def paper_entry(now, mk, side, p_side, ask, edge, flip=None):
         re_ = f" [re-entry #{len(prev) + 1} this window: {'flip from' if p_['side'] != side else 'same side as'} {p_['side']}]"
     add_event(now, mk["ticker"], "ENTRY", side, S["brti"], W.get("last_p_yes", 0),
               f"PAPER buy 1 {side} @ {ask * 100:.0f}c (fee {fee * 100:.2f}c), edge {edge:+.1f} pts > required {required_edge(ask, mk.get('yes_bid') if side == 'YES' else mk.get('no_bid')) or 0:.1f}" + re_)
+    if nitro:
+        try:
+            log(f"NITRO {side} {mk['ticker']} @ {ask * 100:.1f}c edge {edge:+.1f} left {float(mk['close']) - float(now):.0f}s (label only)")
+        except Exception:
+            pass
     write_trades_csv()
 
 
@@ -2973,6 +3004,7 @@ def api_dash():
             w["trade_pnl"] = r2(sum(pn)) if pn else None
             w["trade_side"] = "/".join(t["side"] for t in ts_) if ts_ else None
             w["n_trades"] = len(ts_)
+            w["nitro"] = sum(1 for t in ts_ if t.get("nitro"))  # NITRO label count
             w["close_phx"] = phx(w["close_ts"]).strftime("%I:%M %p")
         return wins
     d["last5"] = cached("last5", 15, _last5)
