@@ -70,8 +70,13 @@
   "demo_retry_buy_interval_s": 1.5,
   "demo_retry_buy_min_secs": 20.0,
   "demo_retry_buy_max_age_s": 20.0,
-  "demo_retry_max_price_worse": 0.1,
+  "demo_retry_max_price_worse": 0.05,
   "demo_retry_max_per_window": 40,
   "demo_retry_tick_max_age_s": 10.0,
-  "demo_retry_catchup_buys": true
+  "demo_retry_catchup_buys": true,
+  "live_trading": false,
+  "live_min_order_usd": 2.0,
+  "live_max_usd_per_window": 8.0,
+  "live_max_daily_loss_usd": 50.0,
+  "live_max_orders_per_window": 8
 }

@@ -1945,6 +1945,7 @@ def paper_entry(now, mk, side, p_side, ask, edge, flip=None):
     W.pop("last_add_ts", None)  # add-on gap counts from this trade's own entry
     W["trade"] = open_trade(mk["ticker"])
     DEMO.on_buy("ENTRY", mk["ticker"], side)
+    LIVE.on_buy("ENTRY", mk["ticker"], side)
     re_ = ""
     if flip:
         re_ = f" [FLIP {flip}]"
@@ -1968,6 +1969,7 @@ def paper_exit(now, mk, reason):
       (now, bid, xf, reason, pnl, now, t["id"]))
     W["trade"] = open_trade(mk["ticker"])
     DEMO.on_sell(mk["ticker"], t["side"])
+    LIVE.on_sell(mk["ticker"], t["side"])
     W["last_exit_ts"] = now
     add_event(now, mk["ticker"], "PAPER_EXIT", t["side"], S["brti"], W.get("last_p_yes", 0),
               f"PAPER sell {t['qty']} {t['side']} @ {bid * 100:.0f}c, P&L {pnl:+.2f} USD ({reason})")
@@ -2036,6 +2038,7 @@ def maybe_add(now, mk, call, M, t, sp):
               f"P({t['side']}) {ps:.0f}%, edge {edge:+.1f} > required {req:.1f} + {CFG['addon_edge_extra']:g}")
     write_trades_csv()
     DEMO.on_buy("ADD", mk["ticker"], t["side"])
+    LIVE.on_buy("ADD", mk["ticker"], t["side"])
 
 
 def projected_side(M):
@@ -2500,6 +2503,7 @@ def settle_window(w, result, price, source):
             x("UPDATE trades SET result=?, settle_price=? WHERE id=?", (result, price, t["id"]))
     try:
         DEMO.on_settle(tk, result)
+        LIVE.on_settle(tk, result)
     except Exception:
         pass
     days = {r["d"] for r in q("SELECT DISTINCT substr(time_phx,1,10) d FROM minute_log WHERE ticker=?", (tk,))}
@@ -2886,6 +2890,10 @@ def api_dash():
         d["demo"] = DEMO.state()
     except Exception:
         d["demo"] = None
+    try:
+        d["live"] = LIVE.state()
+    except Exception:
+        d["live"] = None
     def _last5():
         wins = q("SELECT ticker,close_ts,result,settle_price,last_call,last_p_yes FROM windows WHERE result IN ('YES','NO') ORDER BY close_ts DESC LIMIT 5")
         for w in wins:
@@ -3048,6 +3056,9 @@ def loop(name, fn, interval, align=False):
 
 
 DEMO = DK.DemoMirror(CFG, os.path.join(DATADIR, "boss.sqlite"), lambda m: log(m))
+# Kalshi LIVE mirror (REAL MONEY, Dec 15 2026, Zach: "Connect to my live Kalshi"): same rules as demo, $2/buy, $8/window,
+# stop new buys after -$50 realized in a day. Off unless config live_trading is true; /workspace/boss/LIVE.STOP blocks new buys.
+LIVE = DK.LiveMirror(CFG, os.path.join(DATADIR, "boss.sqlite"), lambda m: log(m))
 
 
 def main():
@@ -3061,6 +3072,10 @@ def main():
         DEMO.start()
     except Exception as e:
         log(f"DEMO mirror start error: {e!r}")
+    try:
+        LIVE.start()
+    except Exception as e:
+        log(f"LIVE mirror start error: {type(e).__name__}")
     seed_history()
     for fn in (composite_once, markets_once, book_once, price_once):
         try:
