@@ -60,6 +60,9 @@ DEFAULT_CFG = {
     # from demo_env_file (key id + PEM path), never stored in BOSS files.
     **DK.DEFAULTS,
     "reentry": True, "reentry_cooldown_s": 5,
+    # fix830 (Dec 15, 2026): after an exit, a new entry on the OPPOSITE side waits this many seconds (flip buys included).
+    # Quick replay research/cooldown/cooldown_replay.py: 10s best on all history (+12.99) and Dec 15 (+8.39). 0 = off.
+    "opposite_reentry_cooldown_s": 10,
     # flip + EV entries (Dec 14, 2026 3:23 PM, Zach). FLIP: holding a side, raw spot already through the strike against it and cross
     # warning >= flip_cw_level against it -> exit now (overrides SMART HOLD) and buy the other side in the same step if EV > 0.
     # EV entries: the cross-risk lock / reversal warning block only buys AGAINST the projected settlement side (P(YES) > 50 -> YES).
@@ -1944,6 +1947,7 @@ def paper_entry(now, mk, side, p_side, ask, edge, flip=None):
       (mk["ticker"], side, CFG["contracts"], now, ask, fee, p_side, edge, "open"))
     W.pop("last_add_ts", None)  # add-on gap counts from this trade's own entry
     W["trade"] = open_trade(mk["ticker"])
+    W.pop("flat_exit_logged", None)
     DEMO.on_buy("ENTRY", mk["ticker"], side)
     LIVE.on_buy("ENTRY", mk["ticker"], side)
     re_ = ""
@@ -1971,6 +1975,7 @@ def paper_exit(now, mk, reason):
     DEMO.on_sell(mk["ticker"], t["side"])
     LIVE.on_sell(mk["ticker"], t["side"])
     W["last_exit_ts"] = now
+    W["last_exit_side"] = t["side"]
     add_event(now, mk["ticker"], "PAPER_EXIT", t["side"], S["brti"], W.get("last_p_yes", 0),
               f"PAPER sell {t['qty']} {t['side']} @ {bid * 100:.0f}c, P&L {pnl:+.2f} USD ({reason})")
     write_trades_csv()
@@ -1999,6 +2004,8 @@ def start_window(mk):
         W.pop("last_add_ts", None)  # the latest ADD belongs to an earlier trade of this window
     W["last_exit_ts"] = lx[0]["m"] if lx and lx[0]["m"] else None
     W["flips"] = {}
+    _lx = q("SELECT side FROM trades WHERE ticker=? AND exit_ts IS NOT NULL ORDER BY exit_ts DESC LIMIT 1", (tk,))
+    W["last_exit_side"] = _lx[0]["side"] if _lx else None
     for e_ in q("SELECT side, reason FROM events WHERE ticker=? AND kind='FLIP' ORDER BY ts", (tk,)):
         d_ = (e_["reason"] or "").split(" ")[1].rstrip(":") if e_["reason"] else ""
         if ">" in d_ and "bought" in (e_["reason"] or ""):
@@ -2107,7 +2114,9 @@ def decide(M, mk, now):
             ask = mk.get("yes_ask") if opp == "YES" else mk.get("no_ask")
             bid = mk.get("yes_bid") if opp == "YES" else mk.get("no_bid")
             req = required_edge(ask, bid)
-            if M["secs_left"] < CFG.get("flip_min_secs", 20):
+            if CFG.get("opposite_reentry_cooldown_s", 10):
+                note = f"not bought: opposite-entry cooldown ({CFG.get('opposite_reentry_cooldown_s', 10):g}s after the exit)"
+            elif M["secs_left"] < CFG.get("flip_min_secs", 20):
                 note = f"not bought: {M['secs_left']}s left < {CFG.get('flip_min_secs', 20)}s"
             elif not ask or ask <= 0 or ask >= 1 or req is None:
                 note = "not bought: bad contract pricing"
@@ -2156,7 +2165,18 @@ def decide(M, mk, now):
                               f"cross warning L{cw_lvl_}): trigger was {why}")
                 why = None  # noise: keep the position and the call
         if why:
-            add_event(now, mk["ticker"], "EXIT", call["side"], M["brti"], p_yes, why)
+            # fix830: while paper is flat, log a repeated "reversal warning" EXIT only once per event (same side + reason type)
+            _t_open = W.get("trade")
+            _flat = not (_t_open and _t_open["status"] == "open")
+            _dup = False
+            if _flat and why.startswith("reversal warning"):
+                _k = (call["side"], why.split(":")[0])
+                _dup = W.get("flat_exit_logged") == _k
+                W["flat_exit_logged"] = _k
+            else:
+                W.pop("flat_exit_logged", None)
+            if not _dup:
+                add_event(now, mk["ticker"], "EXIT", call["side"], M["brti"], p_yes, why)
             exited = True
             exited_this_tick = True
             paper_exit(now, mk, why)
@@ -2195,6 +2215,11 @@ def decide(M, mk, now):
             veto = "re-entry waits: exit happened on this update (no entry in the same tick as an exit)"
         elif W.get("last_exit_ts") and now - W["last_exit_ts"] < CFG.get("reentry_cooldown_s", 5):
             veto = (f"re-entry cooldown ({now - W['last_exit_ts']:.1f}s of {CFG.get('reentry_cooldown_s', 5):g}s after the last exit)")
+        elif (CFG.get("opposite_reentry_cooldown_s", 10) and W.get("last_exit_ts") and W.get("last_exit_side")
+              and call["side"] != W["last_exit_side"]
+              and now - W["last_exit_ts"] < CFG.get("opposite_reentry_cooldown_s", 10)):
+            _o = CFG.get("opposite_reentry_cooldown_s", 10)
+            veto = (f"opposite-entry cooldown ({now - W['last_exit_ts']:.1f}s of {_o:g}s after the exit of {W['last_exit_side']})")
         else:
             ask = mk.get("yes_ask") if call["side"] == "YES" else mk.get("no_ask")
             bid = mk.get("yes_bid") if call["side"] == "YES" else mk.get("no_bid")
@@ -2786,7 +2811,7 @@ def api_state():
     live = M.get("status") == "LIVE" and mk is not None and now < mk["close"]
     secs = max(0, int(mk["close"] - now)) if live else None
     out = {
-        "paper_only": True, "status": "LIVE" if live else "NO MARKET",
+        "paper_only": False, "status": "LIVE" if live else "NO MARKET",
         "note": None if live else note,
         "updated_at_phoenix": phx(now).strftime("%b %d, %I:%M:%S %p MST"),
         "model_updated_phoenix": phx(M["ts"]).strftime("%I:%M:%S %p MST") if M.get("ts") else None,
@@ -3066,7 +3091,7 @@ def main():
     srv.daemon_threads = True
     with open(os.path.join(DATADIR, "engine.pid"), "w") as f:
         f.write(str(os.getpid()))
-    log(f"BOSS engine starting (PAPER ONLY) on http://{CFG['host']}:{CFG['port']}/  min_edge={CFG['min_edge_pts']} pts"
+    log(f"BOSS engine starting (paper + Kalshi DEMO mirror + Kalshi LIVE mirror when enabled) on http://{CFG['host']}:{CFG['port']}/  min_edge={CFG['min_edge_pts']} pts"
         f"  model_version={CFG.get('model_version')} (confirmed-move model {'LIVE' if CFG.get('model_version') == 'confirmed' else 'in SHADOW'})")
     try:
         DEMO.start()

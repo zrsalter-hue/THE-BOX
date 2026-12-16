@@ -49,6 +49,19 @@ def mk(cfg=None, api=None, dry_run=False):
     m.balance_t = time.time()
     m._pk = object()
     m._logs = logs
+    # fix830: mirror buys require paper to hold that side; the fake DB gets a trades table and paper follows the side being bought
+    import sqlite3
+    c = sqlite3.connect(db)
+    c.execute("CREATE TABLE IF NOT EXISTS trades(id INTEGER PRIMARY KEY, ticker TEXT, side TEXT, status TEXT)")
+    c.commit(); c.close()
+    _orig_buy = m._do_buy
+    def _buy(kind, ticker, side, _o=_orig_buy, _m=m):
+        c = sqlite3.connect(_m.db_path)
+        c.execute("DELETE FROM trades WHERE ticker=?", (ticker,))
+        c.execute("INSERT INTO trades(ticker,side,status) VALUES(?,?, 'open')", (ticker, side))
+        c.commit(); c.close()
+        return _o(kind, ticker, side)
+    m._do_buy = _buy
     return m, api
 
 
