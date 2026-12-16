@@ -151,7 +151,8 @@ class DemoMirror:
     COID = COID_PREFIX
     T_ORD = "demo_orders"
     T_SET = "demo_settlements"
-    SELLS_COUNT_TOWARD_ORDER_CAP = True
+    SELLS_COUNT_TOWARD_ORDER_CAP = False   # fix830 (Dec 15, 2026): exits are never blocked by the per-window order count (was True; 8:20 PM demo exit skipped)
+    NET_WINDOW_CAP = False                 # fix830: live overrides -> $ per window cap on cost currently at risk
 
     def __init__(self, cfg, db_path, log):
         self.cfg = cfg
@@ -374,6 +375,15 @@ class DemoMirror:
                     if r["action"] == "buy")
         return len(rs), spent
 
+    def window_cap_used(self, ticker):
+        """Dollars counted against the $ per window cap. Demo: gross buy cost of every filled buy (unchanged).
+        Live (NET_WINDOW_CAP): cost basis of the contracts BOSS still holds in this window (cost currently at risk), so money
+        already returned by sells no longer blocks later buys, while open exposure can never exceed the cap."""
+        if not self.NET_WINDOW_CAP:
+            return self.window_stats(ticker)[1]
+        _, held, cost = self.boss_position(ticker)[:3]
+        return cost if held > 1e-9 else 0.0
+
     # ---------------- guards
     def stop_reason(self):
         if os.path.exists(OWN_STOP):
@@ -424,6 +434,20 @@ class DemoMirror:
         pnl = self.pnl_today()
         return pnl <= -abs(_f(self.c("demo_max_daily_loss_usd"), 150)), pnl
 
+    def buy_gate(self, ticker, side):
+        """fix830: a mirror buy (first attempt, buy retry, catch-up) is only allowed while paper still holds that side,
+        and never while a sell retry of this mirror is still running in this window. Returns a reason to skip, or None."""
+        try:
+            paper = self.paper_side(ticker)
+        except Exception:
+            paper = None
+        if paper != side:
+            return "paper no longer holds %s (paper holds %s)" % (side, paper or "nothing")
+        with self.pend_lock:
+            if any(k[0] == ticker and k[1] == "sell" for k in self.pending):
+                return "sell retry still running in this window"
+        return None
+
     def _do_buy(self, kind, ticker, side):
         if self.status not in ("connected", "error"):
             return self._skip(ticker, kind, "buy", side, "skipped: demo not connected (%s)" % self.status)
@@ -439,6 +463,9 @@ class DemoMirror:
         m = self.market(ticker)
         if (m.get("status") or "").lower() not in ("active", "open"):
             return self._skip(ticker, kind, "buy", side, "skipped: demo market not open (%s)" % m.get("status"))
+        g = self.buy_gate(ticker, side)
+        if g:
+            return self._skip(ticker, kind, "buy", side, "skipped: " + g)
         ask = _f(m.get("yes_ask_dollars") if side == "YES" else m.get("no_ask_dollars"))
         if not (0 < ask < 1):
             return self._skip(ticker, kind, "buy", side, "skipped: no demo ask")
@@ -451,8 +478,10 @@ class DemoMirror:
         count = int(math.ceil(_f(self.c("demo_min_order_usd"), 10) / ask - 1e-9))
         notional = count * ask
         cap = _f(self.c("demo_max_usd_per_window"), 40)
+        spent = self.window_cap_used(ticker)
         if spent + notional > cap + 1e-9:
-            return self._skip(ticker, kind, "buy", side, "skipped: window $ cap (%.2f spent + %.2f > %.2f)" % (spent, notional, cap))
+            return self._skip(ticker, kind, "buy", side, "skipped: window $ cap (%.2f %s + %.2f > %.2f)"
+                              % (spent, "at risk" if self.NET_WINDOW_CAP else "spent", notional, cap))
         cs = self._cash_short(notional + count * kfee(ask, self._fee_params()))
         if cs:
             return self._skip(ticker, kind, "buy", side, "skipped: " + cs, "blocked")
@@ -464,7 +493,7 @@ class DemoMirror:
             return self._skip(ticker, "PAPER_EXIT", "sell", side, "skipped: demo not connected (%s)" % self.status)
         held_side, held = self.boss_position(ticker)[:2]
         if held <= 0:
-            return self._skip(ticker, "PAPER_EXIT", "sell", side, "skipped: BOSS holds no demo contracts here")
+            return self._skip(ticker, "PAPER_EXIT", "sell", side, "skipped: BOSS holds no %s contracts here" % self.LABEL.lower())
         side = held_side or side
         sr = self.sell_stop_reason()
         if sr:
@@ -601,8 +630,12 @@ class DemoMirror:
                 if self._pk is not None:
                     self.balance = self.request("GET", "/portfolio/balance")
                     self.balance_t = time.time()
-                    if self.status == "error":
-                        self.status = "connected"
+                    if self.status in ("error", "auth failed"):
+                        # fix830: a startup balance check that hit a 429 left the mirror "auth failed" for good (live buys skipped);
+                        # a later successful signed balance read proves the credentials work.
+                        if self.status == "auth failed":
+                            self.log("%s mirror recovered: balance read OK after startup failure" % self.LABEL)
+                        self.status = "connected"; self.status_detail = ""
                 for r in self.rows("SELECT DISTINCT o.ticker, w.result FROM demo_orders o JOIN windows w ON w.ticker=o.ticker "
                                    "WHERE o.client_order_id LIKE 'boss-%' AND o.filled>0 AND w.result IN ('YES','NO') "
                                    "AND o.ticker NOT IN (SELECT ticker FROM demo_settlements)"):
@@ -835,6 +868,15 @@ class DemoMirror:
         if not ok and "fresh ask" not in why and "EV" not in why:
             self._retry_record_skip(it, n, "stopped: " + why)
             return self._drop(key, why)
+        g = self.buy_gate(tk, side)
+        if g and "sell retry" in g:
+            with self.pend_lock:   # wait for the exit to finish; the normal buy-retry age/tries limits still apply
+                if key in self.pending:
+                    self.pending[key]["next"] = time.time() + _f(self.c("demo_retry_buy_interval_s"), 1.5)
+            return
+        if g:
+            self._retry_record_skip(it, n, "stopped: " + g)
+            return self._drop(key, g)
         held_side, held = self.boss_position(tk)[:2]
         if held > 0 and held_side and held_side != side:
             self._retry_record_skip(it, n, "stopped: demo still holds the other side")
@@ -864,12 +906,12 @@ class DemoMirror:
             self._retry_record_skip(it, n, "stopped: opposite side held on the account")
             return self._drop(key, "opposite side held on the account")
         count = int(math.floor(it["remaining"] + 1e-9))
-        _, spent = self.window_stats(tk)
+        spent = self.window_cap_used(tk)
         cap = _f(self.c("demo_max_usd_per_window"), 40)
         if spent + count * ask > cap + 1e-9:
             count = int(math.floor((cap - spent) / ask + 1e-9))
             if count < 1:
-                self._retry_record_skip(it, n, "stopped: window $ cap (%.2f spent of %.2f)" % (spent, cap))
+                self._retry_record_skip(it, n, "stopped: window $ cap (%.2f %s of %.2f)" % (spent, "at risk" if self.NET_WINDOW_CAP else "spent", cap))
                 return self._drop(key, "window $ cap")
         cs = self._cash_short(count * ask + count * kfee(ask, self._fee_params()))
         if cs:
@@ -909,11 +951,15 @@ class DemoMirror:
             if not ok:
                 self.log("DEMO catch-up buy %s %s not placed: %s" % (tk, paper, why))
                 return
+            g = self.buy_gate(tk, paper)
+            if g:
+                self.log("%s catch-up buy %s %s not placed: %s" % (self.LABEL, tk, paper, g))
+                return
             acct = self.account_position(tk)
             if (paper == "YES" and acct <= -1) or (paper == "NO" and acct >= 1):
                 return   # a fractional remainder (< 1 contract) of the old side does not block the catch-up buy
             count = int(math.ceil(_f(self.c("demo_min_order_usd"), 10) / ask - 1e-9))
-            _, spent = self.window_stats(tk)
+            spent = self.window_cap_used(tk)
             if spent + count * ask > _f(self.c("demo_max_usd_per_window"), 40) + 1e-9:
                 self.log("DEMO catch-up buy %s %s not placed: window $ cap" % (tk, paper))
                 return
@@ -1005,6 +1051,7 @@ class LiveMirror(DemoMirror):
     T_ORD = "live_orders"
     T_SET = "live_settlements"
     SELLS_COUNT_TOWARD_ORDER_CAP = False   # real money: an exit is never blocked by the per-window order count
+    NET_WINDOW_CAP = True                  # fix830: $8 per window on cost currently at risk (open exposure), not gross buys
 
     def __init__(self, cfg, db_path, log, dry_run=False):
         def _log(m):
