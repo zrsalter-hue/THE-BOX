@@ -1,0 +1,24 @@
+
+===== TRAIN orig>=65 n 161
+ all: actual n=161 win%= 54.0 settleWin%= 76.4 pnl= +4.45 avg=+0.028 | held1 n=161 win%= 76.4 settleWin%= 76.4 pnl= +1.95 avg=+0.012
+ recal[p+mkt] edge-after-fee>=0: actual n= 67 win%= 59.7 settleWin%= 80.6 pnl= +5.23 avg=+0.078 | held1 n= 67 win%= 80.6 settleWin%= 80.6 pnl= +4.99 avg=+0.074
+ recal[p+mkt] edge-after-fee>=2: actual n= 47 win%= 59.6 settleWin%= 80.9 pnl= +3.64 avg=+0.077 | held1 n= 47 win%= 80.9 settleWin%= 80.9 pnl= +4.24 avg=+0.090
+ recal[p+mkt] edge-after-fee>=5: actual n= 25 win%= 64.0 settleWin%= 84.0 pnl= +3.02 avg=+0.121 | held1 n= 25 win%= 84.0 settleWin%= 84.0 pnl= +3.46 avg=+0.138
+ recal[p+mkt] edge-after-fee>=8: actual n=  9 win%= 77.8 settleWin%=100.0 pnl= +1.49 avg=+0.165 | held1 n=  9 win%=100.0 settleWin%=100.0 pnl= +2.53 avg=+0.281
+ recal[p+mkt+time+side] edge-after-fee>=0: actual n= 77 win%= 59.7 settleWin%= 84.4 pnl= +6.91 avg=+0.090 | held1 n= 77 win%= 84.4 settleWin%= 84.4 pnl= +7.99 avg=+0.104
+ recal[p+mkt+time+side] edge-after-fee>=2: actual n= 65 win%= 58.5 settleWin%= 84.6 pnl= +6.53 avg=+0.100 | held1 n= 65 win%= 84.6 settleWin%= 84.6 pnl= +8.11 avg=+0.125
+ recal[p+mkt+time+side] edge-after-fee>=5: actual n= 35 win%= 57.1 settleWin%= 85.7 pnl= +2.72 avg=+0.078 | held1 n= 35 win%= 85.7 settleWin%= 85.7 pnl= +4.99 avg=+0.143
+ recal[p+mkt+time+side] edge-after-fee>=8: actual n= 23 win%= 60.9 settleWin%= 91.3 pnl= +1.88 avg=+0.082 | held1 n= 23 win%= 91.3 settleWin%= 91.3 pnl= +4.74 avg=+0.206
+ raw edge>=5: actual n= 91 win%= 56.0 settleWin%= 80.2 pnl= +7.15 avg=+0.079 | held1 n= 91 win%= 80.2 settleWin%= 80.2 pnl= +6.41 avg=+0.070
+
+===== TEST orig>=65 n 59
+ all: actual n= 59 win%= 57.6 settleWin%= 74.6 pnl= +1.44 avg=+0.024 | held1 n= 59 win%= 74.6 settleWin%= 74.6 pnl= -1.76 avg=-0.030
+ recal[p+mkt] edge-after-fee>=0: actual n= 10 win%= 80.0 settleWin%= 80.0 pnl= +1.04 avg=+0.104 | held1 n= 10 win%= 80.0 settleWin%= 80.0 pnl= -0.10 avg=-0.010
+ recal[p+mkt] edge-after-fee>=2: actual n=  4 win%= 50.0 settleWin%= 50.0 pnl= -0.70 avg=-0.176 | held1 n=  4 win%= 50.0 settleWin%= 50.0 pnl= -1.26 avg=-0.314
+ recal[p+mkt] edge-after-fee>=5: actual n=  1 win%=100.0 settleWin%=100.0 pnl= +0.21 avg=+0.208 | held1 n=  1 win%=100.0 settleWin%=100.0 pnl= +0.20 avg=+0.200
+ recal[p+mkt] edge-after-fee>=8: actual n=  1 win%=100.0 settleWin%=100.0 pnl= +0.21 avg=+0.208 | held1 n=  1 win%=100.0 settleWin%=100.0 pnl= +0.20 avg=+0.200
+ recal[p+mkt+time+side] edge-after-fee>=0: actual n= 22 win%= 63.6 settleWin%= 77.3 pnl= +1.40 avg=+0.063 | held1 n= 22 win%= 77.3 settleWin%= 77.3 pnl= +0.35 avg=+0.016
+ recal[p+mkt+time+side] edge-after-fee>=2: actual n= 15 win%= 60.0 settleWin%= 73.3 pnl= +1.52 avg=+0.101 | held1 n= 15 win%= 73.3 settleWin%= 73.3 pnl= +0.14 avg=+0.009
+ recal[p+mkt+time+side] edge-after-fee>=5: actual n=  4 win%= 25.0 settleWin%= 25.0 pnl= -0.97 avg=-0.242 | held1 n=  4 win%= 25.0 settleWin%= 25.0 pnl= -2.00 avg=-0.500
+ recal[p+mkt+time+side] edge-after-fee>=8: actual n=  2 win%= 50.0 settleWin%= 50.0 pnl= -0.24 avg=-0.119 | held1 n=  2 win%= 50.0 settleWin%= 50.0 pnl= -0.50 avg=-0.250
+ raw edge>=5: actual n= 13 win%= 53.8 settleWin%= 76.9 pnl= -0.03 avg=-0.003 | held1 n= 13 win%= 76.9 settleWin%= 76.9 pnl= +0.10 avg=+0.008

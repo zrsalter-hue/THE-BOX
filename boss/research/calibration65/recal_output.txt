@@ -1,0 +1,61 @@
+all closed 733 train 440 2026-12-15 14:45:42.293684-07:00 | test 293 2026-12-15 14:48:54.760382-07:00
+logit p                  coef [np.float64(0.803)] intercept -0.114
+logit mkt                coef [np.float64(0.902)] intercept 0.156
+logit p+mkt              coef [np.float64(0.616), np.float64(0.26)] intercept -0.068
+logit p+mkt+time+side    coef [np.float64(0.568), np.float64(0.382), np.float64(0.302), np.float64(0.447)] intercept -0.544
+logit mkt+time+side      coef [np.float64(0.981), np.float64(0.204), np.float64(0.499)] intercept -0.303
+
+== TEST all n 293 actual 0.614
+   raw model          brier 0.2329  mean pred 0.611
+   market mid         brier 0.2362  mean pred 0.550
+   orig ask           brier 0.2348  mean pred 0.550
+   isotonic(p)        brier 0.2421  mean pred 0.554
+   p                  brier 0.2345  mean pred 0.567
+   mkt                brier 0.2320  mean pred 0.582
+   p+mkt              brier 0.2340  mean pred 0.569
+   p+mkt+time+side    brier 0.2325  mean pred 0.584
+   mkt+time+side      brier 0.2305  mean pred 0.597
+
+== TEST orig>=65 n 59 actual 0.746
+   raw model          brier 0.1943  mean pred 0.804
+   market mid         brier 0.1888  mean pred 0.757
+   orig ask           brier 0.1894  mean pred 0.758
+   isotonic(p)        brier 0.1939  mean pred 0.767
+   p                  brier 0.1911  mean pred 0.743
+   mkt                brier 0.1883  mean pred 0.766
+   p+mkt              brier 0.1902  mean pred 0.755
+   p+mkt+time+side    brier 0.1912  mean pred 0.755
+   mkt+time+side      brier 0.1913  mean pred 0.765
+
+== TEST orig>=65 YES n 30 actual 0.800
+   raw model          brier 0.1506  mean pred 0.824
+   market mid         brier 0.1532  mean pred 0.782
+   orig ask           brier 0.1549  mean pred 0.780
+   isotonic(p)        brier 0.1520  mean pred 0.781
+   p                  brier 0.1516  mean pred 0.766
+   mkt                brier 0.1527  mean pred 0.789
+   p+mkt              brier 0.1507  mean pred 0.779
+   p+mkt+time+side    brier 0.1525  mean pred 0.741
+   mkt+time+side      brier 0.1549  mean pred 0.747
+
+== TEST orig>=65 NO n 29 actual 0.690
+   raw model          brier 0.2396  mean pred 0.783
+   market mid         brier 0.2257  mean pred 0.731
+   orig ask           brier 0.2251  mean pred 0.735
+   isotonic(p)        brier 0.2374  mean pred 0.753
+   p                  brier 0.2319  mean pred 0.719
+   mkt                brier 0.2251  mean pred 0.743
+   p+mkt              brier 0.2310  mean pred 0.730
+   p+mkt+time+side    brier 0.2313  mean pred 0.769
+   mkt+time+side      brier 0.2289  mean pred 0.785
+
+== TRAIN orig>=65 n 161 actual 0.764
+   raw model          brier 0.1722  mean pred 0.814
+   market mid         brier 0.1754  mean pred 0.729
+   orig ask           brier 0.1750  mean pred 0.733
+   isotonic(p)        brier 0.1648  mean pred 0.778
+   p                  brier 0.1699  mean pred 0.751
+   mkt                brier 0.1747  mean pred 0.742
+   p+mkt              brier 0.1702  mean pred 0.755
+   p+mkt+time+side    brier 0.1655  mean pred 0.753
+   mkt+time+side      brier 0.1682  mean pred 0.741
