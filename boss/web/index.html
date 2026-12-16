@@ -419,6 +419,18 @@ function drawHoldMark(x,cx,cy,t){const R=7;
   x.save();glow(x,C.cyan,10);x.fillStyle="rgba(34,230,255,.2)";x.strokeStyle=C.cyan;x.lineWidth=1.6;
   x.beginPath();x.moveTo(cx,cy-R);x.lineTo(cx+R,cy);x.lineTo(cx,cy+R);x.lineTo(cx-R,cy);x.closePath();x.fill();x.stroke();noGlow(x);
   x.fillStyle="#e6fcff";x.font="900 8px Inter,sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText("H",cx,cy+0.5);x.restore();}
+// red glowing sell medallion (visual only): same size/pulse/style as the gold entry medallion, with a small down arrow + SELL
+function drawSellMedallion(x,cx,cy,side,t){const R=15.5,pulse=1+0.06*Math.sin(t/350),RED="#ff1e3c";
+  x.save();x.globalAlpha=0.24*pulse;x.fillStyle=RED;glow(x,RED,26);x.beginPath();x.arc(cx,cy,R+5,0,7);x.fill();x.restore();
+  x.save();const g=x.createRadialGradient(cx-R*0.35,cy-R*0.4,R*0.1,cx,cy,R);
+  g.addColorStop(0,"#ffd6dc");g.addColorStop(0.45,"#ff3b5c");g.addColorStop(0.8,"#e0142f");g.addColorStop(1,"#8a0a1c");
+  glow(x,RED,20);x.fillStyle=g;x.beginPath();x.arc(cx,cy,R,0,7);x.fill();noGlow(x);
+  x.strokeStyle="#ffc2cb";x.lineWidth=2.2;x.beginPath();x.arc(cx,cy,R-1.2,0,7);x.stroke();
+  x.strokeStyle="rgba(90,0,12,.85)";x.lineWidth=1.2;x.setLineDash([2.2,2.2]);x.beginPath();x.arc(cx,cy,R-4.2,0,7);x.stroke();x.setLineDash([]);
+  x.fillStyle="#fff";x.strokeStyle="#fff";x.lineWidth=1.6;x.lineJoin="round";
+  x.beginPath();x.moveTo(cx,cy-1.5);x.lineTo(cx-4,cy-6.5);x.lineTo(cx+4,cy-6.5);x.closePath();x.fill();
+  x.fillRect(cx-1.4,cy-9.5,2.8,3.5);
+  x.font="900 6.5px Inter,sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText("SELL",cx,cy+5.5);x.restore();}
 function drawGiantX(x,cx,cy,t){const S=15;
   const X_=()=>{x.beginPath();x.moveTo(cx-S,cy-S);x.lineTo(cx+S,cy+S);x.moveTo(cx+S,cy-S);x.lineTo(cx-S,cy+S);x.stroke();};
   x.save();x.lineCap="round";x.lineJoin="round";
@@ -565,9 +577,7 @@ function drawHero(t){
   const TMX=TMEV.filter(e=>e.kind==="PAPER_EXIT");
   const clampM=(v,r,H)=>Math.min(Math.max(v,r+2),(H==null?w:H)-r-2);
   TMEV.forEach(e=>{const ex=X(e.ts);const ey=e.price?Y(e.price):y1-8;
-    if(e.kind==="CALL"){const up=e.side==="YES",yy=ey+(up?14:-14);x.save();glow(x,C.gold,14);x.fillStyle=C.gold;x.beginPath();
-      if(up){x.moveTo(ex,yy-8);x.lineTo(ex-7,yy+5);x.lineTo(ex+7,yy+5);}else{x.moveTo(ex,yy+8);x.lineTo(ex-7,yy-5);x.lineTo(ex+7,yy-5);}x.closePath();x.fill();x.restore();
-      hits.push({x:ex,y:yy,r:10,txt:tPhxS(e.ts)+" · LEAN "+e.side+" · "+e.reason});}
+    if(e.kind==="CALL"){return;} // CALL events are drawn as runs below (visual only)
     else if(e.kind==="EXIT"){if(TMX.some(p=>p.side===e.side&&Math.abs(p.ts-e.ts)<2))return;x.save();glow(x,C.amber,10);x.strokeStyle=C.amber;x.lineWidth=2;x.beginPath();x.moveTo(ex-4.5,ey-4.5);x.lineTo(ex+4.5,ey+4.5);x.moveTo(ex+4.5,ey-4.5);x.lineTo(ex-4.5,ey+4.5);x.stroke();x.restore();
       hits.push({x:ex,y:ey,r:8,txt:tPhxS(e.ts)+" · EXIT call (advisory) "+e.side+" · "+e.reason});}
     else if(e.kind==="VETO"){x.strokeStyle="rgba(170,180,200,.75)";x.lineWidth=1.5;x.beginPath();x.moveTo(ex,y1-10);x.lineTo(ex,y1);x.stroke();
@@ -582,9 +592,32 @@ function drawHero(t){
       hits.push({x:mx,y:my,r:14,txt:tPhxS(e.ts)+" · PAPER ADD +1 "+(e.side||"")+(c!=null?" @ "+c+"¢":"")+(n?" · now "+n+" contracts":"")+(e.demo?" · DEMO":"")+"\n"+(e.reason||"")});}
     else if(e.kind==="HOLD"){const mx=clampM(ex,9),my=clampM(ey,9,h);drawHoldMark(x,mx,my,t);
       hits.push({x:mx,y:my,r:10,txt:tPhxS(e.ts)+" · SMART HOLD "+(e.side||"")+" (exit trigger fired, no strike cross projected, position kept)"+(e.demo?" · DEMO":"")+"\n"+(e.reason||"")});}
-    else if(e.kind==="PAPER_EXIT"){const mx=clampM(ex,22),my=clampM(ey,22,h);drawGiantX(x,mx,my,t);
+    else if(e.kind==="PAPER_EXIT"){const mx=clampM(ex,22),my=clampM(ey,22,h);drawSellMedallion(x,mx,my,e.side,t);
       const c=tmCents(e.reason),pl=(String(e.reason||"").match(/P&L\s*([+\-−]?[\d.]+)\s*USD/)||[])[1];
       hits.push({x:mx,y:my,r:22,txt:tPhxS(e.ts)+" · PAPER EXIT "+(e.side||"")+(c!=null?" @ "+c+"¢":"")+(pl!=null?" · P&L "+pl+" USD":"")+(e.demo?" · DEMO":"")+"\n"+(e.reason||"")});}});
+  // CALL runs (visual only): consecutive same-side CALLs with no gap > 5s -> one gold arrow at the run start + thin faint band along the price path
+  {const runs=[];let cur=null;
+   TMEV.forEach(e=>{if(e.kind!=="CALL")return;
+     if(cur&&cur.side===e.side&&e.ts-cur.t1<=5){cur.t1=e.ts;cur.n++;cur.last=e;}
+     else{cur={side:e.side,t0:e.ts,t1:e.ts,n:1,first:e,last:e};runs.push(cur);}});
+   const pAt=ts=>{let i=0;while(i<ser.length-1&&ser[i+1][0]<ts)i++;const a=ser[i],b=ser[Math.min(i+1,ser.length-1)];
+     if(b[0]<=a[0]||ts<=a[0])return a[1];if(ts>=b[0])return b[1];return a[1]+(b[1]-a[1])*(ts-a[0])/(b[0]-a[0]);};
+   const runTxt=r=>{const d=r.t1-r.t0,ds=d<60?d.toFixed(1)+"s":Math.floor(d/60)+"m "+Math.round(d%60)+"s";
+     return tPhxS(r.t0)+" · LEAN "+r.side+" run · "+ds+" · "+r.n+" call"+(r.n===1?"":"s")+"\n"+(r.last.reason||"");};
+   runs.forEach(r=>{const up=r.side==="YES",off=up?-6:6,col=up?"31,242,140":"255,59,92";
+     const end=r.n>1?r.t1:r.t0+0.5;
+     const path=[[r.t0,pAt(r.t0)]];ser.forEach(p=>{if(p[0]>r.t0&&p[0]<end)path.push(p);});path.push([end,pAt(end)]);
+     const bp=path.map(p=>[X(p[0]),Math.min(Math.max(Y(p[1])+off,y0+1),y1-1)]);
+     x.save();x.strokeStyle="rgba("+col+",.35)";x.lineWidth=2;x.lineJoin="round";x.lineCap="round";
+     x.beginPath();bp.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.stroke();x.restore();
+     for(let i=1;i<bp.length;i++){const a=bp[i-1],b=bp[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]),k=Math.max(1,Math.ceil(L/6));
+       for(let j=0;j<=k;j++)hits.push({x:a[0]+(b[0]-a[0])*j/k,y:a[1]+(b[1]-a[1])*j/k,r:5,txt:runTxt(r),callband:1});}});
+   const bandHits=hits.filter(hh=>hh.callband);for(let i=hits.length-1;i>=0;i--)if(hits[i].callband)hits.splice(i,1);
+   runs.forEach(r=>{const e=r.first,up=e.side==="YES",ex=X(e.ts),ey=e.price?Y(e.price):y1-8,yy=ey+(up?14:-14);
+     x.save();glow(x,C.gold,14);x.fillStyle=C.gold;x.beginPath();
+     if(up){x.moveTo(ex,yy-8);x.lineTo(ex-7,yy+5);x.lineTo(ex+7,yy+5);}else{x.moveTo(ex,yy+8);x.lineTo(ex-7,yy-5);x.lineTo(ex+7,yy-5);}x.closePath();x.fill();x.restore();
+     hits.push({x:ex,y:yy,r:10,txt:runTxt(r)});});
+   bandHits.forEach(hh=>hits.push(hh));}
   TMEV.forEach(e=>{if(!e.demo&&demoFilledNear(e)){const ex=X(e.ts);const ey=e.price?Y(e.price):y1-8;drawDemoTag(x,clampM(ex,19)+15,clampM(ey,19,h)-15);}});
   TMEV.forEach(e=>{if(!e.demo&&liveFilledNear(e)){const ex=X(e.ts);const ey=e.price?Y(e.price):y1-8;drawLiveTag(x,clampM(ex,19)-15,clampM(ey,19,h)-15);}});
   // reversal banner
